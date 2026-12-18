@@ -191,7 +191,7 @@ const hist=[];
 
 function enc(d){
  const a=['v1','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);
- d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+s.sh);s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)))});
+ d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+s.sh);s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)+(it.k=='R'&&it.r&&it.r!=70?'r'+it.r:'')))});
  return a.join('-');
 }
 function dec(str){
@@ -204,7 +204,7 @@ function dec(str){
   else if(c=='w')d.W=clamp(n||0,300,6000);else if(c=='h')d.H=clamp(n||0,300,3000);else if(c=='d')d.D=clamp(n||0,250,900);
   else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);
   else if(c=='S'){const m=v.split('x');d.secs.push({w:m[0]=='a'?0:clamp(parseInt(m[0],10)||0,0,3000),sh:clamp(parseInt(m[1],10)||0,0,2),items:[]})}
-  else if('DFR'.includes(c)&&d.secs.length)d.secs[d.secs.length-1].items.push({k:c,h:clamp(n||0,0,3000)});
+  else if('DFR'.includes(c)&&d.secs.length){const it={k:c,h:clamp(n||0,0,3000)},rm=/r(\d+)/.exec(v);if(c=='R'&&rm)it.r=clamp(+rm[1],30,2500);d.secs[d.secs.length-1].items.push(it)}
   else if(c=='P')piece=n||0;
  }
  if(!d.secs.length||d.secs.length>6)return null;
@@ -251,9 +251,9 @@ function build(d){
     ch('chO',x1-4.5,x1-.5,18,0);ch('chM',x1-8.5,x1-4.5,15,.5);ch('chI',x1-12.5,x1-8.5,12,1);
     hw.push(['ch',Ls]);hw.push(['hd',1]);
    }
-   if(it.k=='R'){hw.push(['rod',R(w)]);ps.push({step:5,kind:'rod',key:'s'+i+'r'+j,hw:1,box:[x0,x1,y+h-70,y+h-70,(b+D)/2,(b+D)/2],sec:i});
-    const nc=Math.min(14,Math.floor((w-60)/105)),zc=(b+D)/2,dz=Math.min(D-b-110,440),top=y+h-85,CC=[0xA8C5E8,0xF2B8B5,0xF4F1EA,0xB9D8B0,0xD8C3E8,0xF3D9A4];
-    for(let q=0;q<nc;q++){const cx=x0+30+(w-60)*(q+.5)/nc,hc=Math.max(150,Math.min(h-160,(h>1150?[1050,800,1150,900]:[650,850,700,900])[q%4]));ps.push({step:5,kind:'cl',key:'s'+i+'c'+j+'_'+q,hw:1,col:CC[q%6],box:[cx-5,cx+5,top-hc,top,zc-dz/2,zc+dz/2],sec:i})}}
+   if(it.k=='R'){const rd=clamp(it.r||70,40,Math.max(40,h-250)),ry=y+h-rd;it._ry=R(ry-y);hw.push(['rod',R(w)]);ps.push({step:5,kind:'rod',key:'s'+i+'r'+j,hw:1,box:[x0,x1,ry,ry,(b+D)/2,(b+D)/2],sec:i});
+    const nc=Math.min(14,Math.floor((w-60)/105)),zc=(b+D)/2,dz=Math.min(D-b-110,440),top=ry-15,CC=[0xA8C5E8,0xF2B8B5,0xF4F1EA,0xB9D8B0,0xD8C3E8,0xF3D9A4];
+    for(let q=0;q<nc;q++){const cx=x0+30+(w-60)*(q+.5)/nc,hc=Math.max(120,Math.min(ry-y-70,(h>1150?[1050,800,1150,900]:[650,850,700,900])[q%4]));ps.push({step:5,kind:'cl',key:'s'+i+'c'+j+'_'+q,hw:1,col:CC[q%6],box:[cx-5,cx+5,top-hc,top,zc-dz/2,zc+dz/2],sec:i})}}
    if(j<m-1&&!(it.k=='D'&&its[j+1].k=='D')){sn++;add(5,'sh','s'+i+'s'+j,'Shelf '+(i+1)+'.'+sn,'Section '+(i+1)+', neeche se '+R(y+h-P)+' mm par',[x0,x1,y+h,y+h+t,b,D-10],w,D-b-10,t,1,i);y+=h+t}else y+=h;
   });
   if(s.sh){const l=i==0?0:x0-t/2,r=i==n-1?W:x1+t/2,sw=(r-l)/s.sh;
@@ -349,7 +349,7 @@ function scene3d(m,d,animNew){
  const eMat=new THREE.LineBasicMaterial({color:0x3d2f22,transparent:true,opacity:.35});
  m.ps.forEach(p=>{
   const [x0,x1,y0,y1,z0,z1]=p.box;let mesh;
-  if(p.kind=='rod'){mesh=new THREE.Mesh(new THREE.CylinderGeometry(12,12,x1-x0,16),new THREE.MeshStandardMaterial({color:COL.rod,metalness:.7,roughness:.35}));mesh.rotation.z=Math.PI/2}
+  if(p.kind=='rod'){mesh=new THREE.Mesh(new THREE.CylinderGeometry(14,14,x1-x0,16),new THREE.MeshStandardMaterial({color:COL.rod,metalness:.7,roughness:.35}));mesh.rotation.z=Math.PI/2}
   else if(p.kind=='cl'){mesh=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),new THREE.MeshStandardMaterial({color:p.col,roughness:1,transparent:true,opacity:.4,depthWrite:false}))}
   else if(p.hw){mesh=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),new THREE.MeshStandardMaterial({color:COL[p.kind],metalness:.6,roughness:.3,transparent:true}))}
   else{const geo=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:COL[p.kind],roughness:.85,transparent:true}));mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),eMat))}
@@ -385,13 +385,16 @@ function orbit(){
  let pts=new Map(),moved=0,pd=0,drag=null;
  const ray=e=>{const rc=new THREE.Raycaster(),b=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},R3.cam);return rc};
  const canDrag=()=>!VIEWER&&!document.body.classList.contains('scan')&&R3.ex<.05&&!R3.play;
- const shelfAt=e=>{if(!canDrag())return null;const h=ray(e).intersectObjects(R3.meshes.filter(x=>x.visible&&!x.userData.p.hw&&(x.material.opacity>.5||glass&&(x.userData.p.kind=='sh'||x.userData.p.kind=='par'))),false).filter(x=>!(glass&&x.object.userData.p.kind!='sh'&&x.object.userData.p.kind!='par'))[0];if(!h)return null;const k=h.object.userData.p.kind;return k=='sh'||k=='par'&&!h.object.userData.p.loft?h.object:null};
+ const shelfAt=e=>{if(!canDrag())return null;const h=ray(e).intersectObjects(R3.meshes.filter(x=>x.visible&&(!x.userData.p.hw||x.userData.p.kind=='rod')&&(x.material.opacity>.5||x.userData.p.kind=='rod'||glass&&(x.userData.p.kind=='sh'||x.userData.p.kind=='par'))),false).filter(x=>!(glass&&!['sh','par','rod'].includes(x.object.userData.p.kind)))[0];if(!h)return null;const k=h.object.userData.p.kind;return k=='sh'||k=='rod'||k=='par'&&!h.object.userData.p.loft?h.object:null};
  const cellAt=e=>{if(document.body.classList.contains('scan')||R3.ex>.05||R3.play||!R3.cb)return null;const r=ray(e).ray,v=new THREE.Vector3();let best=null,bd=1e9;R3.cb.forEach((b,q)=>{if(r.intersectBox(b,v)){const dd=v.distanceTo(r.origin);if(dd<bd){bd=dd;best=q}}});return best};
  const setHov=q=>{if(q===hov)return;hov=q;const c=q==null?null:M.cells[q];if(!c){R3.hl.visible=false;return}const [a,b2,c0,c1,e0,e1]=c.box;R3.hl.scale.set(b2-a-4,c1-c0-4,e1-e0-4);R3.hl.position.set((a+b2)/2-S.W/2,(c0+c1)/2,(e0+e1)/2-S.D/2);R3.hl.visible=true};
  const startPar=(m,e)=>{const i=m.userData.p.sec,sx=M.secX,t=S.t;const tot=sx[i].w+sx[i+1].w;const n=R3.cam.position.clone();n.x=0;if(n.lengthSq()<1e-6)n.set(0,0,1);n.normalize();
   const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,new THREE.Vector3(0,(S.H/2)/1000,(S.D/2)/1000)),v0=new THREE.Vector3(),off=ray(e).ray.intersectPlane(pl,v0)?v0.x*1000+S.W/2-(sx[i].x1+t/2):0;
   drag={par:1,m,i,x0:sx[i].x0,tot,off,w0:Math.round(sx[i].w),w:Math.round(sx[i].w),plane:pl};cv.style.cursor='ew-resize';m.material.color.setHex(0xE8772E);setHov(null);return true};
- const startDrag=(m,e)=>{const p=m.userData.p;if(p.kind=='par')return startPar(m,e);const mm=/^s(\d+)s(\d+)$/.exec(p.key);if(!mm)return false;const i=+mm[1],j=+mm[2],its=S.secs[i].items,t=S.t;
+ const startDrag=(m,e)=>{const p=m.userData.p;if(p.kind=='par')return startPar(m,e);
+  if(p.kind=='rod'){const rm=/^s(\d+)r(\d+)$/.exec(p.key);if(!rm)return false;const i=+rm[1],j=+rm[2],its=S.secs[i].items,t=S.t;let y=S.P+t;for(let k=0;k<j;k++)y+=its[k]._h+((!(its[k].k=='D'&&its[k+1].k=='D'))?t:0);
+   const h=its[j]._h,r0=its[j]._ry,n=R3.cam.position.clone();n.y=0;n.normalize();
+   drag={rod:1,m,i,j,y,h,r0,r:r0,min:250,max:h-40,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(n,new THREE.Vector3(0,(y+r0)/1000,0))};cv.style.cursor='ns-resize';m.material.color.setHex(0xE8772E);setHov(null);return true}const mm=/^s(\d+)s(\d+)$/.exec(p.key);if(!mm)return false;const i=+mm[1],j=+mm[2],its=S.secs[i].items,t=S.t;
   let y=S.P+t;for(let k=0;k<j;k++)y+=its[k]._h+((!(its[k].k=='D'&&its[k+1].k=='D'))?t:0);
   const mn=k=>its[k].k=='D'?120:100,h0=its[j]._h,nx=its[j+1]._h,max=h0+nx-mn(j+1);
   const P0=new THREE.Vector3(0,(y+h0+t/2)/1000,0),n=R3.cam.position.clone();n.y=0;n.normalize();
@@ -399,6 +402,8 @@ function orbit(){
  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(pts.size==0&&e.button==0){const m=shelfAt(e);if(m&&startDrag(m,e)){pts.set(e.pointerId,[e.clientX,e.clientY]);moved=99;return}}pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size==2)pd=dist()});
  const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
  cv.addEventListener('pointermove',e=>{
+  if(drag&&drag.rod){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const r=clamp(Math.round((v.y*1000-drag.y)/10)*10,drag.min,drag.max);drag.r=r;drag.m.userData.base[1]=drag.y+r;
+   $('cap').textContent='Rod: khane ke tale se '+r+' mm · upar se '+(drag.h-r)+' mm';$('cap').classList.add('show');return}
   if(drag&&drag.par){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const w=clamp(Math.round((v.x*1000+S.W/2-drag.off-S.t/2-drag.x0)/10)*10,250,Math.floor(drag.tot-250));drag.w=w;drag.m.userData.base[0]=drag.x0+w+S.t/2-S.W/2;
    $('cap').textContent='Baayan khana '+w+' mm · Daayan '+Math.round(drag.tot-w)+' mm';$('cap').classList.add('show');return}
   if(drag){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const h=clamp(Math.round((v.y*1000-S.t/2-drag.y)/10)*10,drag.min,drag.max);drag.h=h;drag.m.userData.base[1]=drag.y+h+S.t/2;
@@ -408,12 +413,14 @@ function orbit(){
   const [px,py]=pts.get(e.pointerId),dx=e.clientX-px,dy=e.clientY-py;pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);const o=R3.orb;
   if(pts.size==2){const nd=dist();if(pd)o.rad=clamp(o.rad*pd/nd,.4,4);pd=nd}else{o.th-=dx*.008;o.ph=clamp(o.ph+dy*.006,-.35,1.3)}});
  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(drag&&drag.rod){const d=drag;drag=null;$('cap').classList.remove('show');cv.style.cursor='grab';if(d.r!=d.r0)change(()=>{S.secs[d.i].items[d.j].r=d.h-d.r;cur=d.i},false);else{d.m.userData.base[1]=d.y+d.r0;paint3d()}return}
   if(drag&&drag.par){const d=drag;drag=null;$('cap').classList.remove('show');cv.style.cursor='grab';
    if(d.w!=d.w0)change(()=>{const ss=S.secs,i=d.i,a=ss[i],b2=ss[i+1],out=ss.filter((s,k)=>k!=i&&k!=i+1&&!s.w).length,w2=Math.round(d.tot-d.w);
     if(out||(a.w&&b2.w)){a.w=d.w;b2.w=w2}else if(!b2.w)a.w=d.w;else{a.w=0;b2.w=w2}cur=i},false);else{d.m.userData.base[0]=d.x0+d.w0+S.t/2-S.W/2;select(d.m.userData.p.i)}return}
   if(drag){const d=drag;drag=null;$('cap').classList.remove('show');cv.style.cursor='grab';
    if(d.h!=d.h0)change(()=>{const its=S.secs[d.i].items;its[d.j].h=d.h;if(!d.last)its[d.j+1].h=Math.max(100,its[d.j+1].h-(d.h-d.h0));cur=d.i},false);else{d.m.userData.base[1]=d.y+d.h0+S.t/2;select(d.m.userData.p.i)}return}
   if(moved<6&&e.type=='pointerup')pick(e)};
+ cv.addEventListener('dblclick',e=>{if(VIEWER||!canDrag())return;const q=cellAt(e);const c=q!=null&&M.cells[q];if(!c||c.k=='D'||c.k=='L')return;const it=S.secs[c.sec].items[c.j];select(0);change(()=>{it.k=it.k=='R'?'F':'R';cur=c.sec},false);toast(it.k=='R'?'Hanger rod laga di':'Hanger rod hata di')});
  cv.addEventListener('pointerup',up);cv.addEventListener('pointerleave',()=>{if(!drag)setHov(null)});cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();R3.orb.rad=clamp(R3.orb.rad*Math.exp(e.deltaY*.001),.4,4)},{passive:false});
 }
@@ -444,7 +451,7 @@ function loop(now){
  const L=$('lbls');if(L.children.length&&M){const showAll=false&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan'),vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3();
   for(let q=0;q<L.children.length;q++){const el=L.children[q],c=M.cells[q],isH=q===hov&&R3.hl.visible;if(!c||!(showAll||isH)){if(!el.hidden)el.hidden=true;continue}
    const [a,b2,c0,c1]=c.box;v.set(((a+b2)/2-S.W/2)*.001,(c0+c1)/2*.001,(S.D/2)*.001).project(cam);el.hidden=false;el.style.left=((v.x+1)/2*vw)+'px';el.style.top=((1-v.y)/2*vh)+'px';
-   const tx=isH?(c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Khana')+' · '+c.w+' × '+c.h+' mm · gehraai '+c.d:c.w+' × '+c.h;if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
+   const tx=isH?(c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Khana')+' · '+c.w+' × '+c.h+' mm · gehraai '+c.d+(!VIEWER&&(c.k=='F'||c.k=='R')?(c.k=='R'?' · double-click: rod hatao':' · double-click: rod lagao'):''):c.w+' × '+c.h;if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
  drawDims(cam);
  r.render(sc,cam);
 }
@@ -456,7 +463,8 @@ function buildDims(m,d){
  const dm=(a,b,ea,eb,txt,ed)=>out.push({a,b,ea,eb,txt:String(Math.round(txt)),ed});
  d.secs.forEach((s,i)=>{const sx=m.secX[i],xd=sx.x0+Math.min(70,sx.w*.22);let y=P+t;
   s.items.forEach((it,j)=>{const h=it._h,nx=s.items[j+1],gap=(j<s.items.length-1&&!(it.k=='D'&&nx.k=='D'))?t:0;
-   dm([xd,y,z],[xd,y+h,z],[sx.x0+4,y,z],[sx.x0+4,y+h,z],h,{t:'it',i,j});y+=h+gap});
+   dm([xd,y,z],[xd,y+h,z],[sx.x0+4,y,z],[sx.x0+4,y+h,z],h,{t:'it',i,j});
+   if(it.k=='R'&&it._ry){const xr=sx.x1-Math.min(70,sx.w*.22);dm([xr,y,z],[xr,y+it._ry,z],[sx.x1-4,y,z],[sx.x1-4,y+it._ry,z],it._ry,{t:'rod',i,j})}y+=h+gap});
   dm([sx.x0,TOP+90,z],[sx.x1,TOP+90,z],[sx.x0,TOP,z],[sx.x1,TOP,z],sx.w,d.secs.length>1?{t:'sw',i}:null)});
  dm([0,TOP+230,z],[W,TOP+230,z],[0,TOP,z],[W,TOP,z],W,{t:'W'});
  dm([-120,0,z],[-120,H,z],[0,0,z],[0,H,z],H,{t:'H'});
@@ -482,6 +490,7 @@ function dimApply(o,v){const er=m=>{toast(m);return false};
  if(e.t=='W'||e.t=='H'||e.t=='L'||e.t=='P'){const lim={W:[300,6000],H:[300,3000],L:[0,1200],P:[0,300]}[e.t];if(v<lim[0]||v>lim[1])return er('Ye naap '+lim[0]+' se '+lim[1]+' mm ke beech rakho.');change(()=>{S[e.t]=v},false);fillInputs();return true}
  if(e.t=='sw'){const ss=S.secs,i=e.i,k=i<ss.length-1?i+1:i-1,tot=M.secX[i].w+M.secX[k].w;if(v<250||tot-v<250)return er('Ye section '+250+' se '+Math.floor(tot-250)+' mm ke beech hi ho sakta hai.');
   change(()=>{const a=ss[i],b=ss[k],out=ss.filter((s,q)=>q!=i&&q!=k&&!s.w).length,w2=Math.round(tot-v);if(out||(a.w&&b.w)){a.w=v;b.w=w2}else if(!b.w)a.w=v;else{a.w=0;b.w=w2}cur=i},false);return true}
+ if(e.t=='rod'){const it=S.secs[e.i].items[e.j];if(v<250||v>it._h-40)return er('Rod khane ke tale se 250 se '+(it._h-40)+' mm ke beech rakho.');change(()=>{it.r=it._h-v;cur=e.i},false);return true}
  if(e.t=='it'){const its=S.secs[e.i].items,n=its.length-1,mn=k=>its[k].k=='D'?120:100,j=e.j,dl=v-its[j]._h;
   if(v<mn(j))return er('Kam se kam '+mn(j)+' mm rakho.');
   if(j==n){if(n==0)return er('Ye khana poori oonchai leta hai. Bahar ki oonchai badlo.');const pv=its[n-1]._h-dl;if(pv<mn(n-1))return er('Neeche jagah nahin bachi, sabse zyada '+(its[j]._h+its[n-1]._h-mn(n-1))+' mm ho sakta hai.');change(()=>{its[n-1].h=pv;cur=e.i},false);return true}
@@ -606,7 +615,7 @@ function secPanel(){
  const s=S.secs[cur],its=s.items;
  $('secEd').innerHTML='<h2>Section '+(cur+1)+'</h2><div class="g2"><div><label for="sw">Chaudai (0 = auto)</label><input id="sw" type="number" step="10" value="'+s.w+'"></div><div><label>Shutter</label><div class="seg">'+[0,1,2].map(n=>'<button data-sh="'+n+'" class="'+(s.sh==n?'on':'')+'">'+n+'</button>').join('')+'</div></div></div>'+
  '<label style="margin-top:10px">Andar ka hissa (Upar se neeche)</label><div class="items">'+its.map((it,j)=>({it,j})).reverse().map(({it,j})=>'<div class="it"><span class="ic k-'+it.k+'">'+KN[it.k][0]+'</span><select data-k="'+j+'" aria-label="Kism">'+'DFR'.split('').map(k=>'<option value="'+k+'"'+(k==it.k?' selected':'')+'>'+KN[k]+'</option>').join('')+'</select>'+(j==its.length-1?'<span class="auto">Baaki '+(it._h??'')+'</span>':'<input type="number" step="10" data-h="'+j+'" value="'+it.h+'" aria-label="Oonchai">')+'<button data-up="'+j+'" aria-label="Upar">↑</button><button data-dn="'+j+'" aria-label="Neeche">↓</button><button data-rm="'+j+'" aria-label="Hatao">✕</button></div>').join('')+'</div>'+
- '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. 3D mein neele naap par double-click karke seedha naya naap likho (jaise AutoCAD mein). Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
+ '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. 3D mein neele naap par double-click karke seedha naya naap likho (jaise AutoCAD mein). Hanger rod ko mouse se upar-neeche khiskao, aur kisi khane par double-click karke rod lagao ya hatao. Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
 }
 function newId(){const d=new Date(),ds=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),k='tivanta-seq-'+ds;let n;try{n=+(localStorage.getItem(k)||0)+1;localStorage.setItem(k,n)}catch(e){n=10+Math.floor(Math.random()*89)}return 'T'+ds+String(n).padStart(2,'0')}
 function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
