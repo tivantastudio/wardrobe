@@ -155,7 +155,7 @@ body.scan #scanbox{display:block;padding:14px 16px 28px;background:var(--card)}
  <div class="tp" id="tp-cut"><h3>Cutting list</h3><p class="note">Kisi line par click karo to wo piece 3D mein naarangi dikhega. Lambai = reshe (grain) ki taraf.</p><div class="scroll"><table class="stack" id="cutT"></table></div></div>
  <div class="tp" id="tp-sheet"><h3>Sheet ka naksha</h3><p class="note">8×4 (2440 × 1220) sheet par kaun sa piece kahan se katega. Aari ki katai 4 mm maani hai. Dhaaridaar hissa = bacha tukda, us par Bin likha hai.</p><div class="sheets" id="sheets"></div></div>
  <div class="tp" id="tp-qr"><h3>QR sticker</h3><p class="note">A4 sheet par 14 sticker (99 × 38 mm). Kisi sticker par click karo to bada QR khulega, phone se scan karke jaanch lo.</p><div class="bar"><button class="pri" id="dlStk">Sticker PDF download</button></div><div class="stk" id="stk"></div></div>
- <div class="tp" id="tp-hw"><h3>Hardware</h3><p class="note">Hinge aur channel ki ginti aam niyam se: shutter ki oonchai ke hisaab se 2 se 5 hinge, har drawer par 1 jodi telescopic channel.</p><div class="scroll"><table id="hwT"></table></div><h3 style="margin-top:18px">Jodne ka kram</h3><ol id="order"></ol></div>
+ <div class="tp" id="tp-boq"><h3>Material ka hisaab (BOQ)</h3><div id="boqCtl" class="row" style="gap:12px;margin-bottom:10px"></div><div class="scroll"><table id="boqT"></table></div><p class="note">Board ki ginti cutting naksha se hai. Laminate ki ginti satah ke kshetrafal (area) se, upar likhi barbaadi jod kar. Har sheet 8×4 (2440 × 1220 mm).</p></div><div class="tp" id="tp-hw"><h3>Hardware</h3><p class="note">Hinge aur channel ki ginti aam niyam se: shutter ki oonchai ke hisaab se 2 se 5 hinge, har drawer par 1 jodi telescopic channel.</p><div class="scroll"><table id="hwT"></table></div><h3 style="margin-top:18px">Jodne ka kram</h3><ol id="order"></ol></div>
  <div class="tp" id="tp-idea"><h3>Aage ise aur badhiya kaise banayen</h3><p class="note">Doosri factoriyan aur furniture brand QR ka aur kya istemal kar rahe hain. Number companiyon ke apne bataye hue hain.</p><div class="ideas" id="ideas"></div></div>
 </section>
 <dialog id="dlg"><div id="qbig"></div><p style="margin:8px 0 2px;font-weight:800;font-size:22px" id="qtitle"></p><p id="qlink"></p><div class="row"><button class="pri" id="qcopy">Link copy karo</button><button id="qopen">Isi page par kholo</button><button id="qclose">Band</button></div></dialog>
@@ -172,7 +172,7 @@ const LOGO=document.getElementById('logo').src;let LOGOIMG=null;const logoImg=()
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const KN={D:'Drawer',F:'Khana',R:'Hanging'};
-const STEPS=['Bottom aur plinth','Dono side','Top','Partition','Back','Shelf aur rod','Drawer','Shutter','Loft'];
+const STEPS=['Bottom aur Skirting','Dono side','Top','Partition','Back','Shelf aur rod','Drawer','Shutter','Loft'];
 const EDGE={0:'Nahin',1:'Aage ki 1 lambi taraf',2:'Upar ki 1 lambi taraf',4:'Chaaron taraf'};
 const PRESETS=[
  {n:'2 section: drawer + hanging | shelf',d:{W:2000,H:2200,D:600,P:100,t:18,b:8,secs:[{w:0,sh:2,items:[{k:'D',h:200},{k:'D',h:200},{k:'F',h:350},{k:'R',h:0}]},{w:0,sh:2,items:[{k:'F',h:350},{k:'F',h:350},{k:'F',h:350},{k:'F',h:350},{k:'F',h:0}]}]}},
@@ -200,7 +200,7 @@ const selDrw=()=>{const p=M&&M.cut.find(q=>q.i==sel);return p&&p.drw||null};
 const hist=[];
 
 function enc(d){
- const a=['v1','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);
+ const a=['v1','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);if(d.mat&&d.mat!='P')a.push('m'+d.mat);if(d.wst!=null&&d.wst!=10)a.push('x'+d.wst);
  d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+s.sh);s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)+(it.k=='R'&&it.r&&it.r!=70?'r'+it.r:'')))});
  return a.join('-');
 }
@@ -212,7 +212,7 @@ function dec(str){
   if(c=='j')d.code=v.replace(/[^A-Za-z0-9]/g,'').slice(0,10);
   else if(c=='n')d.no=clamp(n||1,1,20);
   else if(c=='w')d.W=clamp(n||0,300,6000);else if(c=='h')d.H=clamp(n||0,300,3000);else if(c=='d')d.D=clamp(n||0,250,900);
-  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);
+  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);else if(c=='m'&&MATS[v])d.mat=v;else if(c=='x')d.wst=clamp(isNaN(n)?10:n,0,40);
   else if(c=='S'){const m=v.split('x');d.secs.push({w:m[0]=='a'?0:clamp(parseInt(m[0],10)||0,0,3000),sh:clamp(parseInt(m[1],10)||0,0,2),items:[]})}
   else if('DFR'.includes(c)&&d.secs.length){const it={k:c,h:clamp(n||0,0,3000)},rm=/r(\d+)/.exec(v);if(c=='R'&&rm)it.r=clamp(+rm[1],30,2500);d.secs[d.secs.length-1].items.push(it)}
   else if(c=='P')piece=n||0;
@@ -233,8 +233,8 @@ function build(d){
  const ps=[],hw=[],cells=[];const R=v=>Math.round(v);
  const add=(step,kind,key,name,where,box,L,Wd,T,edge,sec)=>ps.push({step,kind,key,name,where,box,L:R(Math.max(L,Wd)),W:R(Math.min(L,Wd)),T,edge,sec});
  const Hi=H-P-2*t;
- add(0,'bot','bot','Bottom','Sabse neeche, plinth ke upar',[t,W-t,P,P+t,b,D],W-2*t,D-b,t,1);
- if(P>0)add(0,'pl','pl','Plinth patti','Neeche saamne, 60 mm andar',[t,W-t,0,P,D-60-t,D-60],W-2*t,P,t,1);
+ add(0,'bot','bot','Bottom','Sabse neeche, Skirting ke upar',[t,W-t,P,P+t,b,D],W-2*t,D-b,t,1);
+ if(P>0)add(0,'pl','pl','Skirting','Neeche saamne, 60 mm andar',[t,W-t,0,P,D-60-t,D-60],W-2*t,P,t,1);
  add(1,'sL','sL','Baayan side','Baayin taraf, poori oonchai',[0,t,0,H,b,D],H,D-b,t,1);
  add(1,'sR','sR','Daayan side','Daayin taraf, poori oonchai',[W-t,W,0,H,b,D],H,D-b,t,1);
  add(2,'top','top','Top','Sabse upar, dono side ke beech',[t,W-t,H-t,H,b,D],W-2*t,D-b,t,1);
@@ -315,14 +315,34 @@ function hwList(m,d){
  const c={hg:0,hd:0},ch={},rods=[];
  m.hw.forEach(([k,v])=>{if(k=='hg')c.hg+=v;else if(k=='hd')c.hd+=v;else if(k=='ch')ch[v]=(ch[v]||0)+1;else rods.push(v)});
  const r=[];
- if(c.hg)r.push(['Auto hinge (Closing)',c.hg+' piece','Shutter ki oonchai ke hisaab se']);
- Object.keys(ch).forEach(l=>r.push(['Telescopic channel '+l+' mm',ch[l]+' jodi','Har drawer par 1 jodi']));
+ if(c.hg)r.push(['Auto hinge (soft close)',c.hg+' piece','Shutter oonchai: 900 tak 2, 1600 tak 3, 2000 tak 4, upar 5']);
+ Object.keys(ch).forEach(l=>r.push(['Soft-close telescopic channel '+l+' mm',ch[l]+' set','Har Drawer par 1 set (jodi)']));
  if(c.hd)r.push(['Handle',c.hd+' piece','Har shutter aur drawer par 1']);
  if(rods.length){r.push(['Hanging rod (Steel pipe)',rods.length+' piece',rods.map(v=>v+' mm').join(', ')]);r.push(['Rod bracket',rods.length*2+' piece','Har rod par 2'])}
  const e=m.cut.reduce((a,p)=>a+(p.edge==4?2*(p.L+p.W):p.edge?p.L:0),0);
- r.push(['Edge band patti ('+d.t+' mm)',Math.ceil(e/1000*1.1)+' meter','10% zyada joda hai']);
+ r.push(['Edge band ('+d.t+' mm)',Math.ceil(e/1000*1.1)+' meter','10% zyada joda hai']);
  return {rows:r,edgeM:Math.ceil(e/1000*1.1)};
 }
+
+/* ---------- Material ka hisaab (BOQ) ---------- */
+const MATS={P:'Ply (BWP/MR)',H:'HDHMR',M:'MDF',B:'Particle board'};
+function boq(m,d,ns,hw){const SH=2440*1220,w=(d.wst??10)/100,mat=MATS[d.mat||'P'];
+ const by={};ns.sheets.forEach(s=>by[s.T]=(by[s.T]||0)+1);
+ const board=Object.keys(by).sort((a,b)=>b-a).map(T=>[mat+' '+T+' mm (8×4)',by[T]+' sheet','Cutting naksha (nesting) se pakki ginti']);
+ let li=0,ou=0,sh=0;const A=p=>p.L*p.W;
+ m.cut.forEach(p=>{const a=A(p),k=p.kind;
+  if(k=='sL'||k=='sR'){li+=a;ou+=a}
+  else if(k=='top'){li+=a;if(p.loft||!d.L)ou+=a;else li+=a}
+  else if(k=='bot'){li+=a;if(p.loft)li+=a}
+  else if(k=='pl')ou+=a;
+  else if(k=='par'||k=='sh'||k=='dx')li+=2*a;
+  else if(k=='back'||k=='dt')li+=a;
+  else if(k=='df'||k=='shut'){sh+=a;li+=a}});
+ const sc=a=>Math.ceil(a*(1+w)/SH);
+ const lam=[['Liner laminate (andar, 0.8 mm)',sc(li)+' sheet','Andar ki saari satah, Shutter aur Drawer ke peechhe · '+(li/1e6).toFixed(1)+' m²'],
+  ['Outer laminate (bahar, 1 mm)',sc(ou)+' sheet','Bahar ki Side, Top, Skirting · '+(ou/1e6).toFixed(1)+' m²'],
+  ['Shutter laminate (1 mm, design wala)',sc(sh)+' sheet','Shutter aur Drawer ka saamna · '+(sh/1e6).toFixed(1)+' m²']];
+ return {board,lam,hw:hw.rows,w:Math.round(w*100),mat}}
 
 /* ---------- QR ---------- */
 const linkFor=(d,p)=>BASE+'#'+enc(d)+(p?'-P'+p.i:'');
@@ -466,61 +486,88 @@ function loop(now){
  r.render(sc,cam);
 }
 
-/* ---------- AutoCAD (DXF) se wardrobe ---------- */
+/* ---------- AutoCAD (DXF) aur PDF se wardrobe ---------- */
+const SKIP_LAYER=/dim|naap|text|title|border|frame|hatch|defpoints|anno|note/i;
 function dxfParse(txt){
  const L=txt.split(/\r?\n/),pr=[];for(let i=0;i+1<L.length;i+=2)pr.push([parseInt(L[i].trim(),10),L[i+1].trim()]);
- const blocks={},ents=[];let units=0,sec='',cur=null,blk=null,poly=null;
+ const blocks={},ents=[];let units=0,meas=-1,sec='',blk=null,poly=null;
  const push=e=>{(blk?blk.ents:ents).push(e)};
  for(let i=0;i<pr.length;i++){const [c,v]=pr[i];
-  if(c==9&&v=='$INSUNITS'){const n=pr[i+1];if(n&&n[0]==70)units=parseInt(n[1],10)}
+  if(c==9&&(v=='$INSUNITS'||v=='$MEASUREMENT')){const n=pr[i+1];if(n&&n[0]==70){if(v=='$INSUNITS')units=parseInt(n[1],10);else meas=parseInt(n[1],10)}}
   if(c!=0)continue;
   if(v=='SECTION'){const n=pr[i+1];sec=n?n[1]:'';continue}
-  if(v=='BLOCK'){blk={name:'',bx:0,by:0,ents:[]};let j=i+1;for(;j<pr.length&&pr[j][0]!=0;j++){const [cc,vv]=pr[j];if(cc==2)blk.name=vv;if(cc==10)blk.bx=+vv;if(cc==20)blk.by=+vv}continue}
+  if(v=='BLOCK'){blk={name:'',bx:0,by:0,ents:[]};for(let j=i+1;j<pr.length&&pr[j][0]!=0;j++){const [cc,vv]=pr[j];if(cc==2)blk.name=vv;if(cc==10)blk.bx=+vv;if(cc==20)blk.by=+vv}continue}
   if(v=='ENDBLK'){if(blk)blocks[blk.name]=blk;blk=null;continue}
   if(sec!='ENTITIES'&&sec!='BLOCKS')continue;
-  const g={};const pts=[];let j=i+1;for(;j<pr.length&&pr[j][0]!=0;j++){const [cc,vv]=pr[j];if(cc==10)pts.push([+vv,0]);else if(cc==20&&pts.length)pts[pts.length-1][1]=+vv;else if(!(cc in g))g[cc]=vv}
-  if(v=='LINE')push({t:'L',raw:pr.slice(i+1,j)});
+  const g={},pts=[],raw=[];let j=i+1;for(;j<pr.length&&pr[j][0]!=0;j++){const [cc,vv]=pr[j];raw.push(pr[j]);if(cc==10)pts.push([+vv,0]);else if(cc==20&&pts.length)pts[pts.length-1][1]=+vv;else if(!(cc in g))g[cc]=vv}
+  const lay=g[8]||'';if(v!='INSERT'&&v!='VERTEX'&&v!='SEQEND'&&SKIP_LAYER.test(lay)&&v!='TEXT'&&v!='MTEXT'){if(v=='POLYLINE')poly={t:'P',pts:[],skip:1};continue}
+  if(v=='LINE'){let x1,y1,x2,y2;raw.forEach(([cc,vv])=>{if(cc==10)x1=+vv;if(cc==20)y1=+vv;if(cc==11)x2=+vv;if(cc==21)y2=+vv});if([x1,y1,x2,y2].every(isFinite))push({t:'L',p:[x1,y1,x2,y2]})}
   else if(v=='LWPOLYLINE')push({t:'P',pts,closed:(+g[70]||0)&1});
   else if(v=='POLYLINE'){poly={t:'P',pts:[],closed:(+g[70]||0)&1};push(poly)}
   else if(v=='VERTEX'&&poly){if(pts[0])poly.pts.push(pts[0])}
   else if(v=='SEQEND')poly=null;
   else if(v=='INSERT')push({t:'I',name:g[2],x:pts[0]?pts[0][0]:0,y:pts[0]?pts[0][1]:0,sx:+(g[41]||1),sy:+(g[42]||1),rot:+(g[50]||0)});
-  else if(v=='TEXT'||v=='MTEXT')push({t:'T',x:pts[0]?pts[0][0]:0,y:pts[0]?pts[0][1]:0,s:String(g[1]||'')});
+  else if(v=='TEXT'||v=='MTEXT')push({t:'T',x:pts[0]?pts[0][0]:0,y:pts[0]?pts[0][1]:0,s:String(g[1]||'').replace(/\\[A-Za-z][^;]*;|[{}]/g,'')});
   else if(v=='CIRCLE')push({t:'C',x:pts[0]?pts[0][0]:0,y:pts[0]?pts[0][1]:0,r:+(g[40]||0)});
  }
- // LINE: fix endpoints from raw pairs
- const fixLine=e=>{let x1,y1,x2,y2;e.raw.forEach(([c,v])=>{if(c==10)x1=+v;if(c==20)y1=+v;if(c==11)x2=+v;if(c==21)y2=+v});return [x1,y1,x2,y2]};
  const segs=[],texts=[],circ=[];
  const walk=(list,T,depth)=>{list.forEach(e=>{
-  if(e.t=='L'){const [a,b,c,d]=fixLine(e);if([a,b,c,d].every(isFinite)){const p=T(a,b),q=T(c,d);segs.push([p[0],p[1],q[0],q[1]])}}
+  if(e.t=='L'){const p=T(e.p[0],e.p[1]),q=T(e.p[2],e.p[3]);segs.push([p[0],p[1],q[0],q[1]])}
   else if(e.t=='P'){const ps=e.pts.map(p=>T(p[0],p[1]));for(let k=0;k+1<ps.length;k++)segs.push([...ps[k],...ps[k+1]]);if(e.closed&&ps.length>2)segs.push([...ps[ps.length-1],...ps[0]])}
   else if(e.t=='T'){const p=T(e.x,e.y);texts.push({x:p[0],y:p[1],s:e.s})}
-  else if(e.t=='C'){const p=T(e.x,e.y);circ.push({x:p[0],y:p[1]})}
+  else if(e.t=='C'){const p=T(e.x,e.y);circ.push({x:p[0],y:p[1],r:e.r})}
   else if(e.t=='I'&&depth<5&&blocks[e.name]){const B=blocks[e.name],r=e.rot*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
    walk(B.ents,(x,y)=>{const lx=(x-B.bx)*e.sx,ly=(y-B.by)*e.sy;return T(e.x+lx*cs-ly*sn,e.y+lx*sn+ly*cs)},depth+1)}})};
  walk(ents,(x,y)=>[x,y],0);
- return {segs,texts,circ,units};
+ return {segs,texts,circ,units,meas};
 }
-function dxfToDesign(txt,tSel){
- const P0=dxfParse(txt);let {segs,texts,circ,units}=P0;
- if(!segs.length)return {err:'Is file mein koi line nahin mili. AutoCAD se "DXF" (ASCII) save karke dobara try karo.'};
+/* sabse bada juda hua hissa = wardrobe (naap ki line, title block, doosre view chhod do) */
+function mainPart(G){
+ const segs=G.segs.filter(s=>{const dx=Math.abs(s[2]-s[0]),dy=Math.abs(s[3]-s[1]);return dx+dy>0&&(dy<=dx*.01||dx<=dy*.01)});
+ if(!segs.length)return null;
  let X0=Infinity,X1=-Infinity,Y0=Infinity,Y1=-Infinity;segs.forEach(s=>{X0=Math.min(X0,s[0],s[2]);X1=Math.max(X1,s[0],s[2]);Y0=Math.min(Y0,s[1],s[3]);Y1=Math.max(Y1,s[1],s[3])});
- let k={1:25.4,2:304.8,4:1,5:10,6:1000}[units]||0;const w0=X1-X0;
- if(!k)k=w0<15?1000:w0<300?10:1;
- const tx=x=>(x-X0)*k,ty=y=>(y-Y0)*k;
- segs=segs.map(s=>[tx(s[0]),ty(s[1]),tx(s[2]),ty(s[3])]);texts=texts.map(o=>({...o,x:tx(o.x),y:ty(o.y)}));circ=circ.map(o=>({x:tx(o.x),y:ty(o.y)}));
- const W=Math.round((X1-X0)*k),HT=Math.round((Y1-Y0)*k);
- if(W<300||HT<300||W>6000||HT>4200)return {err:'Drawing ka naap ajeeb hai ('+W+' × '+HT+' mm). Sirf wardrobe ka saamne ka naksha (front elevation) mm mein bhejo.'};
+ const tol=Math.hypot(X1-X0,Y1-Y0)*.0015,n=segs.length,par=[...Array(n).keys()],f=i=>{while(par[i]!=i)i=par[i]=par[par[i]];return i};
+ const bx=segs.map(s=>[Math.min(s[0],s[2])-tol,Math.max(s[0],s[2])+tol,Math.min(s[1],s[3])-tol,Math.max(s[1],s[3])+tol]);
+ const ord=[...Array(n).keys()].sort((a,b)=>bx[a][0]-bx[b][0]);
+ for(let a=0;a<n;a++){const i=ord[a];for(let b=a+1;b<n;b++){const j=ord[b];if(bx[j][0]>bx[i][1])break;if(bx[j][2]<=bx[i][3]&&bx[i][2]<=bx[j][3]){const ri=f(i),rj=f(j);if(ri!=rj)par[ri]=rj}}}
+ const grp={};segs.forEach((s,i)=>{const r=f(i);(grp[r]=grp[r]||[]).push(s)});
+ const best=Object.values(grp).sort((a,b)=>b.length-a.length)[0];
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;best.forEach(s=>{x0=Math.min(x0,s[0],s[2]);x1=Math.max(x1,s[0],s[2]);y0=Math.min(y0,s[1],s[3]);y1=Math.max(y1,s[1],s[3])});
+ const inb=o=>o.x>=x0-tol&&o.x<=x1+tol&&o.y>=y0-tol&&o.y<=y1+tol;
+ return {segs:best,texts:G.texts.filter(inb),circ:G.circ.filter(inb),allTexts:G.texts,x0,y0,w:x1-x0,h:y1-y0,dropped:segs.length-best.length};
+}
+/* text mein likhe naap (jaise 2400) se scale pakka karo */
+function nums(texts){const out=[];texts.forEach(o=>{(String(o.s).replace(/,/g,'').match(/\d+(\.\d+)?/g)||[]).forEach(v=>{const n=+v;if(n>=10)out.push(n)})});return out}
+function spans(m){const xs=[],ys=[];m.segs.forEach(s=>{if(Math.abs(s[0]-s[2])<Math.abs(s[1]-s[3]))xs.push(s[0]);else ys.push(s[1])});
+ const u=a=>{a.sort((p,q)=>p-q);const o=[];a.forEach(v=>{if(!o.length||v-o[o.length-1]>m.w*.002)o.push(v)});return o.slice(0,80)};const X=u(xs),Y=u(ys),out=[];
+ [X,Y].forEach(A=>{for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++)out.push(A[j]-A[i])});return out}
+function scoreScale(k,m,ns,sp){let sc=0;ns.forEach(n=>{if(sp.some(d=>Math.abs(d*k-n)<=Math.max(2,n*.012)))sc++});return sc}
+const UNITS={mm:[1,'mm'],cm:[10,'cm'],m:[1000,'meter'],in:[25.4,'inch'],ft:[304.8,'feet']};
+const INS={1:'in',2:'ft',4:'mm',5:'cm',6:'m'};
+const plaus=(k,m)=>{const W=m.w*k,H=m.h*k;return W>=300&&W<=6500&&H>=300&&H<=4500};
+function pickUnit(m,G,over){
+ if(over&&UNITS[over])return {k:UNITS[over][0],how:UNITS[over][1]+' (aapne chuna)'};
+ const ns=nums(G.allTexts||m.texts),sp=ns.length?spans(m):[];
+ const order=G.meas===0?['in','mm','cm','m','ft']:['mm','in','cm','m','ft'];
+ const cand=order.map(u=>({u,k:UNITS[u][0],ok:plaus(UNITS[u][0],m),sc:ns.length?scoreScale(UNITS[u][0],m,ns,sp):0}));
+ const fileU=INS[G.units];
+ if(fileU){const c=cand.find(c=>c.u==fileU);if(c.ok&&c.sc>=Math.max(...cand.map(x=>x.sc)))return {k:c.k,how:UNITS[fileU][1]+' (file mein likha)'}}
+ const best=cand.filter(c=>c.ok).sort((a,b)=>b.sc-a.sc||order.indexOf(a.u)-order.indexOf(b.u))[0];
+ if(best)return {k:best.k,how:UNITS[best.u][1]+(fileU&&fileU!=best.u?' (file mein '+UNITS[fileU][1]+' likha tha, par naap se '+UNITS[best.u][1]+' sahi laga)':best.sc?' (drawing ke naap se pehchana)':' (size se andaaza)')};
+ return null}
+function designFromGeom(m,k,how,tSel){
+ const tx=x=>(x-m.x0)*k,ty=y=>(y-m.y0)*k;
+ const segs=m.segs.map(s=>[tx(s[0]),ty(s[1]),tx(s[2]),ty(s[3])]),texts=m.texts.map(o=>({...o,x:tx(o.x),y:ty(o.y)})),circ=m.circ.map(o=>({x:tx(o.x),y:ty(o.y),r:(o.r||0)*k})).filter(o=>!o.r||o.r<80);
+ const W=Math.round(m.w*k),HT=Math.round(m.h*k);
+ if(W<300||HT<300||W>6500||HT>4500)return {err:'Wardrobe ka naap '+W+' × '+HT+' mm aa raha hai, jo sahi nahin lagta. Upar "Unit" mein sahi unit chuno (mm, inch, cm) aur dobara file daalo.'};
  const H=[],V=[];segs.forEach(s=>{const dx=Math.abs(s[2]-s[0]),dy=Math.abs(s[3]-s[1]);if(dy<=Math.max(1,dx*.01)&&dx>20)H.push({y:(s[1]+s[3])/2,a:Math.min(s[0],s[2]),b:Math.max(s[0],s[2])});else if(dx<=Math.max(1,dy*.01)&&dy>20)V.push({x:(s[0]+s[2])/2,a:Math.min(s[1],s[3]),b:Math.max(s[1],s[3])})});
  const clus=(arr,key,gap)=>{const v=arr.slice().sort((p,q)=>p[key]-q[key]),out=[];v.forEach(o=>{const c=out[out.length-1];if(c&&o[key]-c.max<=gap){c.max=o[key];c.list.push(o)}else out.push({min:o[key],max:o[key],list:[o]})});out.forEach(c=>c.c=(c.min+c.max)/2);return out};
- // motai: drawing se (baayen side ki do line)
  let t=+tSel||0;if(!t){const near=V.filter(v=>v.x>3&&v.x<40&&v.b-v.a>HT*.4).map(v=>v.x).sort((a,b)=>a-b);t=near.length?clamp(Math.round(near[0]),12,30):18}
- // poori chaudai ki aadi line: plinth, loft
  const full=clus(H.filter(h=>h.b-h.a>=W*.88&&h.y>25&&h.y<HT-25),'y',t+14);
  let P=0,Hb=HT,Lf=0;
  const pl=full.find(c=>c.min>=40&&c.min<=220);if(pl)P=Math.round(pl.min/5)*5;
  const lf=full.filter(c=>HT-c.c>=250&&HT-c.c<=1100&&c.c>1500).sort((a,b)=>a.c-b.c)[0];if(lf){Hb=Math.round(lf.c/5)*5;Lf=HT-Hb}
- // partition
+ if(Hb>3000)return {err:'Wardrobe '+Hb+' mm ooncha aa raha hai (loft ke bina). Unit ya drawing jaancho.'};
  const bodyH=Hb-P;const pv=V.filter(v=>v.x>t+15&&v.x<W-t-15&&Math.min(v.b,Hb)-Math.max(v.a,P)>=bodyH*.55);
  const parts=clus(pv,'x',t+14).map(c=>c.c).filter(x=>x>200&&x<W-200);
  const edges=[t,...parts.flatMap(x=>[x-t/2,x+t/2]),W-t];const secs=[];
@@ -530,31 +577,71 @@ function dxfToDesign(txt,tSel){
   const shortH=H.filter(h=>h.a>a&&h.b<b&&h.b-h.a<sw*.45);
   const bounds=[P+t,...lev,Hb-t];const cells=[];
   for(let j=0;j+1<bounds.length;j++){const y0=bounds[j]+(j?t/2:0),y1=bounds[j+1]-(j+1<bounds.length-1?t/2:0);
-   const tt=texts.filter(o=>inCell(y0,y1,o)).map(o=>o.s.toLowerCase()).join(' ');
+   const tt=texts.filter(o=>inCell(y0,y1,o)).map(o=>String(o.s).toLowerCase()).join(' ');
    const mark=circ.some(o=>inCell(y0,y1,o))||shortH.some(h=>h.y>y0+10&&h.y<y1-10&&(y1-y0)<450);
-   let kd=/draw|drw|\bdr\b|दराज|drawer/.test(tt)||mark?'D':/hang|rod|hanger|cloth|कपड़/.test(tt)?'R':'F';
+   const kd=/draw|drw|\bdr\b|दराज/.test(tt)||mark?'D':/hang|rod|hanger|cloth|कपड़/.test(tt)?'R':'F';
    cells.push({k:kd,y0,y1,h:y1-y0})}
-  // rod line: bahut chhota khana (<120) = rod, upar wale khane mein jodo
-  for(let j=cells.length-2;j>=0;j--){if(cells[j+1].h<120&&cells[j].h>500){const rd=cells[j+1].y1-cells[j].y1+t;cells[j]={k:'R',y0:cells[j].y0,y1:cells[j+1].y1,h:cells[j+1].y1-cells[j].y0,r:Math.round((cells[j+1].y1-(cells[j].y1+t/2))/10)*10};cells.splice(j+1,1)}}
-  // bina nishaan: neeche 2+ chhote khane (<=260) = drawer, 900+ khaali = hanging
+  for(let j=cells.length-2;j>=0;j--){if(cells[j+1].h<120&&cells[j].h>500){cells[j]={k:'R',y0:cells[j].y0,y1:cells[j+1].y1,h:cells[j+1].y1-cells[j].y0,r:Math.round((cells[j+1].y1-(cells[j].y1+t/2))/10)*10};cells.splice(j+1,1)}}
   if(!cells.some(c=>c.k=='D')){let n=0;while(n<cells.length-1&&cells[n].h<=260&&cells[n].h>=100)n++;if(n>=2)for(let q=0;q<n;q++)cells[q].k='D'}
   cells.forEach(c=>{if(c.k=='F'&&c.h>=900)c.k='R'});
-  // drawer ke beech board nahin: height theek karo
   const items=cells.map((c,j)=>{let h=c.h;if(c.k=='D'&&cells[j+1]&&cells[j+1].k=='D')h+=t/2;if(c.k=='D'&&j&&cells[j-1].k=='D')h+=t/2;const it={k:c.k,h:Math.max(60,Math.round(h/5)*5)};if(c.r)it.r=c.r;return it});
   items[items.length-1].h=0;
   secs.push({w:Math.round(sw),sh:sw>650?2:1,items})}
  if(!secs.length)return {err:'Drawing mein section samajh nahin aaye. Bahar ki line aur partition saaf banao.'};
  if(secs.length>5)return {err:'Drawing mein '+secs.length+' section mile, tool mein abhi 5 tak hi bante hain.'};
  secs[secs.length-1].w=0;
- const nD=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='D').length,0),nS=secs.reduce((a,s)=>a+s.items.length-1,0),nR=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='R').length,0);
- return {d:{W,H:Hb,P,L:Lf,t,secs},msg:'Drawing se bana: '+W+' × '+Hb+' mm, '+secs.length+' section, '+nD+' drawer, '+nR+' hanging, plinth '+P+(Lf?', loft '+Lf:'')+', ply '+t+' mm. Gehraai '+S.D+' mm rakhi hai (front drawing mein nahin hoti), zaroorat ho toh badlo.'};
+ const nD=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='D').length,0),nR=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='R').length,0);
+ return {d:{W,H:Hb,P,L:Lf,t,secs},msg:'Unit: '+how+'. Bana: '+W+' × '+Hb+' mm, '+secs.length+' section, '+nD+' Drawer, '+nR+' Hanging, Skirting '+P+(Lf?', Loft '+Lf:'')+', ply '+t+' mm. Depth '+S.D+' mm rakhi hai (front drawing mein nahin hoti), zaroorat ho toh badlo.'};
 }
-if($('dxfF'))$('dxfF').addEventListener('change',e=>{const f=e.target.files[0];if(f)dxfImport(f);e.target.value=''});
-async function dxfImport(file){const st=$('dxfMsg');st.className='note';
- try{const txt=await file.text();if(/^AutoCAD Binary DXF/.test(txt.slice(0,22))){st.textContent='Ye binary DXF hai. AutoCAD mein "Save As" → DXF, ASCII format chuno.';return}
-  const r=dxfToDesign(txt,$('dxfT').value);if(r.err){st.textContent=r.err;st.classList.add('bad');return}
-  change(()=>{Object.assign(S,r.d);cur=0;sel=0});fillInputs();st.textContent=r.msg;toast('AutoCAD drawing se wardrobe ban gaya')}
+function dxfToDesign(txt,tSel,uSel){
+ const G=dxfParse(txt);if(!G.segs.length)return {err:'Is file mein koi line nahin mili. AutoCAD se "DXF" (ASCII) save karke dobara try karo.'};
+ const m=mainPart(G);if(!m)return {err:'Drawing mein seedhi (khadi/aadi) line nahin mili.'};
+ const u=pickUnit(m,G,uSel);if(!u)return {err:'Unit samajh nahin aaya (drawing '+Math.round(m.w)+' × '+Math.round(m.h)+'). Upar "Unit" mein mm, inch ya cm chuno.'};
+ return designFromGeom(m,u.k,u.how,tSel)}
+/* PDF (vector) */
+let pdfjsP=null;
+function loadPdfJs(){if(window.pdfjsLib)return Promise.resolve();if(!pdfjsP)pdfjsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';ok()};s.onerror=()=>{pdfjsP=null;no(new Error('PDF padhne wala hissa load nahin hua, internet jaancho'))};document.head.appendChild(s)});return pdfjsP}
+async function pdfGeom(buf){
+ await loadPdfJs();const doc=await pdfjsLib.getDocument({data:buf}).promise;const O=pdfjsLib.OPS;let best=null;
+ for(let pn=1;pn<=Math.min(doc.numPages,6);pn++){const pg=await doc.getPage(pn),ol=await pg.getOperatorList();
+  const segs=[],circ=[];let M=[1,0,0,1,0,0];const st=[];
+  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+  const T=(x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
+  for(let i=0;i<ol.fnArray.length;i++){const fn=ol.fnArray[i],ar=ol.argsArray[i];
+   if(fn==O.save)st.push(M.slice());else if(fn==O.restore)M=st.pop()||[1,0,0,1,0,0];else if(fn==O.transform)M=mul(M,ar);
+   else if(fn==O.constructPath){const ops=ar[0],c=ar[1];let q=0,cur=null,start=null,sub=[];const flush=()=>{if(sub.length>1){const xs=sub.map(p=>p[0]),ys=sub.map(p=>p[1]);circ.push({x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)})}sub=[]};
+    for(const op of ops){
+     if(op==O.moveTo){flush();cur=start=T(c[q],c[q+1]);q+=2}
+     else if(op==O.lineTo){const p=T(c[q],c[q+1]);q+=2;if(cur)segs.push([...cur,...p]);cur=p}
+     else if(op==O.curveTo){const p=T(c[q+4],c[q+5]);sub.push(cur||p,T(c[q],c[q+1]),T(c[q+2],c[q+3]),p);q+=6;cur=p}
+     else if(op==O.curveTo2||op==O.curveTo3){const p=T(c[q+2],c[q+3]);sub.push(cur||p,T(c[q],c[q+1]),p);q+=4;cur=p}
+     else if(op==O.closePath){if(cur&&start&&(cur[0]!=start[0]||cur[1]!=start[1]))segs.push([...cur,...start]);cur=start}
+     else if(op==O.rectangle){const [x,y,w,h]=[c[q],c[q+1],c[q+2],c[q+3]];q+=4;const p=[T(x,y),T(x+w,y),T(x+w,y+h),T(x,y+h)];for(let k=0;k<4;k++)segs.push([...p[k],...p[(k+1)%4]]);cur=start=p[0]}}
+    flush()}}
+  const tc=await pg.getTextContent();const texts=tc.items.map(it=>({x:it.transform[4],y:it.transform[5],s:it.str})).filter(o=>o.s.trim());
+  if(!best||segs.length>best.segs.length)best={segs,texts,circ,units:0,meas:-1}}
+ return best}
+async function pdfToDesign(buf,tSel,wOver){
+ const G=await pdfGeom(buf);if(!G||!G.segs.length)return {err:'Is PDF mein lines nahin mili. Ye scan/photo wali PDF hai. AutoCAD se "Plot → PDF" wali (vector) PDF chahiye.'};
+ const m=mainPart(G);if(!m)return {err:'PDF mein wardrobe ki seedhi line nahin mili.'};
+ // PDF point se mm: likhe hue naap se scale, ya aapki di hui chaudai se
+ let k=0,how='';const w=+wOver;
+ if(w>=300){k=w/m.w;how='aapki di hui chaudai '+w+' mm se'}
+ else{const ns=nums(G.texts),sp=spans(m);let bs=0;
+  ns.forEach(n=>[n/m.w,n/m.h].forEach(c=>{if(!plaus(c,m))return;const sc=scoreScale(c,m,ns,sp)+(Math.abs(c*m.w-n)<2?1:0);if(sc>bs){bs=sc;k=c}}));
+  if(k)how='PDF mein likhe naap se (scale 1:'+Math.round(k/(25.4/72))+')'}
+ if(!k)return {err:'PDF mein naap likha nahin mila. Neeche "Poori chaudai (mm)" bhar ke dobara PDF daalo.'};
+ return designFromGeom(m,k,how,tSel)}
+async function drawingImport(file){const st=$('dxfMsg');st.className='note';st.textContent='Padh raha hoon…';
+ try{let r;const isPdf=/\.pdf$/i.test(file.name)||file.type=='application/pdf';
+  if(isPdf)r=await pdfToDesign(await file.arrayBuffer(),$('dxfT').value,$('dxfW').value);
+  else{const txt=await file.text();if(/^AutoCAD Binary DXF/.test(txt.slice(0,22))){st.textContent='Ye binary DXF hai. AutoCAD mein "Save As" → DXF, ASCII format chuno.';st.classList.add('bad');return}
+   if(/^AC10\d\d/.test(txt.slice(0,6))){st.textContent='Ye DWG file hai. AutoCAD mein "Save As" → DXF chuno, ya Plot → PDF banao.';st.classList.add('bad');return}
+   r=dxfToDesign(txt,$('dxfT').value,$('dxfU').value)}
+  if(r.err){st.textContent=r.err;st.classList.add('bad');return}
+  change(()=>{Object.assign(S,r.d);cur=0;sel=0});fillInputs();st.textContent=r.msg;toast('Drawing se wardrobe ban gaya')}
  catch(e){st.textContent='File padhi nahin ja saki: '+e.message;st.classList.add('bad')}}
+if($('dxfF'))$('dxfF').addEventListener('change',e=>{const f=e.target.files[0];if(f)drawingImport(f);e.target.value=''});
 
 /* ---------- AutoCAD jaisa naap (3D overlay) ---------- */
 let DIMS=[];
@@ -630,7 +717,7 @@ function drawElev(ctx,Wp,Hp,d,m,withShut,ink){
  const dimH=(x0,x1,y,txt)=>{ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.moveTo(x0,y-5);ctx.lineTo(x0,y+5);ctx.moveTo(x1,y-5);ctx.lineTo(x1,y+5);ctx.stroke();ctx.fillStyle=ink;ctx.fillText(txt,(x0+x1)/2,y-fs*.7)};
  dimH(X(0),X(d.W),Y(HT)-fs*1.6,d.W+'');
  if(!withShut)d.secs.forEach((s,i)=>{const sx=m.secX[i];dimH(X(sx.x0),X(sx.x1),Y(0)+fs*1.9,Math.round(sx.w)+'')});
- else ctx.fillText('Gehrai '+d.D+' · plinth '+d.P,X(d.W/2),Y(0)+fs*1.6);
+ else ctx.fillText('Gehrai '+d.D+' · Skirting '+d.P,X(d.W/2),Y(0)+fs*1.6);
  const vx=X(0)-fs*1.6;ctx.beginPath();ctx.moveTo(vx,Y(0));ctx.lineTo(vx,Y(HT));ctx.moveTo(vx-5,Y(0));ctx.lineTo(vx+5,Y(0));ctx.moveTo(vx-5,Y(HT));ctx.lineTo(vx+5,Y(HT));if(d.L){ctx.moveTo(vx-5,Y(d.H));ctx.lineTo(vx+5,Y(d.H))}ctx.stroke();
  ctx.save();ctx.translate(vx-fs*.7,Y(d.H/2));ctx.rotate(-Math.PI/2);ctx.fillText(d.H+'',0,0);ctx.restore();if(d.L){ctx.save();ctx.translate(vx-fs*.7,Y(d.H+d.L/2));ctx.rotate(-Math.PI/2);ctx.fillText(d.L+'',0,0);ctx.restore()}
  ctx.font='600 '+Math.round(fs*1.1)+'px Mukta, sans-serif';ctx.textAlign='left';ctx.fillText(withShut?'Shutter ke saath':'Andar ka batwara',fs*.6,fs*1.1);
@@ -654,9 +741,9 @@ function rebuild(anim){if(VIEWER&&$('jobh'))$('jobh').textContent='Job '+S.code+
  if(sel>M.cut.length)sel=0;
  scene3d(M,S,anim);
  const t18=NEST.sheets.filter(s=>s.T==S.t).length,tb=NEST.sheets.filter(s=>s.T==S.b).length;
- $('sum').innerHTML=[[M.cut.length,'Piece'],[t18,S.t+' mm sheet'],[tb,S.b+' mm sheet'],[Math.round(NEST.waste*100)+'%','Lagbhag barbaadi'],[HW.edgeM,'Meter patti']].map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join('');
+ $('sum').innerHTML=[[M.cut.length,'Piece'],[t18,S.t+' mm sheet'],[tb,S.b+' mm sheet'],[Math.round(NEST.waste*100)+'%','Lagbhag barbaadi'],[HW.edgeM,'Meter Edge band']].map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join('');
  $('warn').innerHTML=M.warn.map(w=>'<span>'+esc(w)+'</span>').join('');
- dirty={send:1,draw:1,cut:1,sheet:1,qr:1,hw:1};renderTab();
+ dirty={send:1,draw:1,cut:1,sheet:1,qr:1,hw:1,boq:1};renderTab();
  if(sel)showPick();else $('pick').classList.remove('show');
  if(document.body.classList.contains('scan'))renderScan();
  save();
@@ -665,16 +752,21 @@ function renderTab(){
  if(!dirty[tab])return;dirty[tab]=0;const ink=inkOf();
  if(tab=='send'){const u=linkFor(S,null);$('sendQR').innerHTML=qrSvg(qrOf(u));$('sendId').textContent=S.code;$('sendInfo').textContent=(S.job||'Bina naam')+' · wardrobe '+S.no+' · '+S.W+' × '+S.H+' × '+S.D+' mm · '+M.cut.length+' piece';$('sWa').href='https://wa.me/?text='+encodeURIComponent('Tivanta job '+S.code+(S.job?' ('+S.job+')':'')+' · wardrobe '+S.no+'\n'+u)}
  if(tab=='draw'){[['cIn',0],['cSh',1]].forEach(([id,ws])=>{const c=$(id),w=c.clientWidth||600,dp=Math.min(devicePixelRatio,2);c.width=w*dp;c.height=w*dp*(ws?1:1)*((S.H+(S.L||0))/S.W>1.3?1.25:.95);c.style.height='auto';const x=c.getContext('2d');x.scale(dp,dp);drawElev(x,w,c.height/dp,S,M,ws,ink)})}
- if(tab=='cut'){$('cutT').innerHTML='<thead><tr><th>Number</th><th>Naam</th><th>Lambai</th><th>Chaudai</th><th>Motai</th><th>Patti</th><th>Kahan lagega</th></tr></thead><tbody>'+M.cut.map(p=>'<tr data-i="'+p.i+'"'+(p.i==sel?' class="sel"':'')+'><td class="code">'+p.code+'</td><td>'+esc(p.name)+'</td><td class="n">'+p.L+'</td><td class="n">'+p.W+'</td><td class="n">'+p.T+'</td><td>'+EDGE[p.edge]+'</td><td>'+esc(p.where)+'</td></tr>').join('')+'</tbody>'}
+ if(tab=='cut'){$('cutT').innerHTML='<thead><tr><th>Number</th><th>Naam</th><th>Lambai</th><th>Chaudai</th><th>Motai</th><th>Edge band</th><th>Kahan lagega</th></tr></thead><tbody>'+M.cut.map(p=>'<tr data-i="'+p.i+'"'+(p.i==sel?' class="sel"':'')+'><td class="code">'+p.code+'</td><td>'+esc(p.name)+'</td><td class="n">'+p.L+'</td><td class="n">'+p.W+'</td><td class="n">'+p.T+'</td><td>'+EDGE[p.edge]+'</td><td>'+esc(p.where)+'</td></tr>').join('')+'</tbody>'}
  if(tab=='sheet'){const box=$('sheets');box.innerHTML=NEST.sheets.map((s,i)=>'<div><h4>Sheet '+(i+1)+' · '+s.T+' mm · '+s.parts.length+' piece</h4><canvas data-s="'+i+'"></canvas></div>').join('');
   box.querySelectorAll('canvas').forEach(c=>{const s=NEST.sheets[+c.dataset.s],w=c.clientWidth||460,dp=Math.min(devicePixelRatio,2);c.width=w*dp;c.height=(w*.5+w*.04)*dp;const x=c.getContext('2d');x.scale(dp,dp);drawSheet(x,w,s,ink)})}
- if(tab=='qr'){$('stk').innerHTML=M.cut.map(p=>'<button class="sk" data-i="'+p.i+'">'+qrSvg(qrOf(linkFor(S,p)))+'<span><img src="'+LOGO+'" alt="" style="height:12px;display:block;margin-bottom:4px"><b>'+p.code+'</b><small style="font-weight:600;color:#1F2A37">'+esc(p.name)+'</small><small>'+p.L+' × '+p.W+' × '+p.T+' · patti: '+EDGE[p.edge]+'</small><small>Step '+(p.step+1)+'/'+STEPS.length+' · '+esc(S.job)+'</small></span></button>').join('')}
+ if(tab=='qr'){$('stk').innerHTML=M.cut.map(p=>'<button class="sk" data-i="'+p.i+'">'+qrSvg(qrOf(linkFor(S,p)))+'<span><img src="'+LOGO+'" alt="" style="height:12px;display:block;margin-bottom:4px"><b>'+p.code+'</b><small style="font-weight:600;color:#1F2A37">'+esc(p.name)+'</small><small>'+p.L+' × '+p.W+' × '+p.T+' · Edge band: '+EDGE[p.edge]+'</small><small>Step '+(p.step+1)+'/'+STEPS.length+' · '+esc(S.job)+'</small></span></button>').join('')}
+ if(tab=='boq'){const B=boq(M,S,NEST,HW);
+  $('boqCtl').innerHTML=VIEWER?'<span><b>Board:</b> '+B.mat+'</span><span><b>Barbaadi:</b> '+B.w+'%</span>':'<label style="display:flex;gap:6px;align-items:center">Board <select id="bMat">'+Object.keys(MATS).map(k=>'<option value="'+k+'"'+((S.mat||'P')==k?' selected':'')+'>'+MATS[k]+'</option>').join('')+'</select></label><label style="display:flex;gap:6px;align-items:center">Barbaadi % <input id="bWst" type="number" min="0" max="40" step="1" value="'+B.w+'" style="width:70px"></label>';
+  const sec=(t,rows)=>'<tr><th colspan="3" style="background:var(--te);color:#fff">'+t+'</th></tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+r[2]+'</td></tr>').join('');
+  $('boqT').innerHTML='<thead><tr><th>Saamaan</th><th>Ginti</th><th>Note</th></tr></thead><tbody>'+sec('Board',B.board)+sec('Laminate',B.lam)+sec('Hardware',B.hw)+'</tbody>';
+  if(!VIEWER){$('bMat').onchange=e=>{change(()=>{S.mat=e.target.value},false,false);renderTab()};$('bWst').onchange=e=>{const v=parseInt(e.target.value,10);if(isNaN(v))return;change(()=>{S.wst=clamp(v,0,40)},false,false);renderTab()}}}
  if(tab=='hw'){$('hwT').innerHTML='<thead><tr><th>Saamaan</th><th>Ginti</th><th>Note</th></tr></thead><tbody>'+HW.rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+r[2]+'</td></tr>').join('')+'</tbody>';
   $('order').innerHTML=STEPS.map((s,i)=>{const c=M.cut.filter(p=>p.step==i);return c.length?'<li><b>'+s+'</b>: '+c.map(p=>p.code).join(', ')+'</li>':''}).join('')}
 }
 function showPick(){
  const p=M.cut.find(q=>q.i==sel);if(!p)return;
- $('pick').innerHTML='<button class="x" id="pkX" aria-label="Band">✕</button><div class="c">'+p.code+'</div><p style="font-weight:800;font-size:18px">'+esc(p.name)+'</p><p>'+p.L+' × '+p.W+' × '+p.T+' mm · patti: '+EDGE[p.edge]+'</p><p>'+esc(p.where)+'</p><p>Step '+(p.step+1)+': '+STEPS[p.step]+'</p><div class="row"><button class="pri" id="pkQ">QR dekho</button></div>';
+ $('pick').innerHTML='<button class="x" id="pkX" aria-label="Band">✕</button><div class="c">'+p.code+'</div><p style="font-weight:800;font-size:18px">'+esc(p.name)+'</p><p>'+p.L+' × '+p.W+' × '+p.T+' mm · Edge band: '+EDGE[p.edge]+'</p><p>'+esc(p.where)+'</p><p>Step '+(p.step+1)+': '+STEPS[p.step]+'</p><div class="row"><button class="pri" id="pkQ">QR dekho</button></div>';
  $('pick').classList.add('show');
 }
 const INCH=[6,8,9,10];
@@ -759,7 +851,7 @@ $('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.id=='play')playBuild();if(b.id=='tSh'){shut=!shut;paint3d()}if(b.id=='tEx')expl=!expl;if(b.id=='tRot')rot=!rot;if(b.id=='tDr')dAll=!dAll;if(b.id=='tNp')naap=!naap;if(b.id=='tGl'){glass=!glass;paint3d()}if(b.id=='tCl'){cloth=!cloth;paint3d()}
  if(b.id=='tFront'&&R3){R3.orb.th=0;R3.orb.ph=.05;R3.orb.rad=2.6}syncTools()});
 $('view').addEventListener('click',e=>{if(e.target.id=='pkX')select(0);if(e.target.id=='pkOk')pickApply();if(e.target.dataset&&e.target.dataset.in)pickApply(Math.round(+e.target.dataset.in*25.4));if(e.target.id=='pkAdd')pickAddDrw(false);if(e.target.id=='pkDel')pickAddDrw(true);if(e.target.id=='pkQ')openQR(M.cut.find(p=>p.i==sel))});
-const TABS=VIEWER?[['cut','Cutting list'],['sheet','Sheet ka naksha'],['draw','Drawing'],['qr','QR list'],['hw','Hardware aur kram']]:[['send','Factory ko bhejo'],['draw','Drawing'],['cut','Cutting list'],['sheet','Sheet ka naksha'],['qr','QR sticker'],['hw','Hardware aur kram'],['idea','Aage ke idea']];
+const TABS=VIEWER?[['boq','Material (BOQ)'],['cut','Cutting list'],['sheet','Sheet ka naksha'],['draw','Drawing'],['qr','QR list'],['hw','Hardware aur kram']]:[['send','Factory ko bhejo'],['draw','Drawing'],['boq','Material (BOQ)'],['cut','Cutting list'],['sheet','Sheet ka naksha'],['qr','QR sticker'],['hw','Hardware aur kram'],['idea','Aage ke idea']];
 $('tabbar').innerHTML=TABS.map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');
 function setTab(k){tab=k;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.t==k));document.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',p.id=='tp-'+k));renderTab();save()}
 $('tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
@@ -781,13 +873,13 @@ async function saveFile(name,data,btn){
  setTimeout(()=>btn.textContent=old,2600);
 }
 const fname=ext=>(S.code||'JOB')+'-W'+S.no+'-'+ext;
-const EDGE_HI={0:'पट्टी नहीं लगेगी',1:'आगे की एक लंबी तरफ़ पट्टी',2:'ऊपर की एक लंबी तरफ़ पट्टी',4:'चारों तरफ़ पट्टी'};
+const EDGE_HI={0:'एज बैंड नहीं लगेगा',1:'आगे की एक लंबी तरफ़ एज बैंड',2:'ऊपर की एक लंबी तरफ़ एज बैंड',4:'चारों तरफ़ एज बैंड'};
 /* piece ka chhota naksha: moti line = patti, teer = grain (lambai ki disha) */
 function edgeGeom(p,w,h){const r=p.W/p.L,bw=Math.min(w,h/Math.max(r,.12)),bh=Math.max(bw*r,h*.22),x0=(w-bw)/2,y0=(h-bh)/2;
  const sides=p.edge==4?['t','b','l','r']:p.edge==1?['b']:p.edge==2?['t']:[];return {x0,y0,bw,bh,sides}}
 function edgeSvg(p){const W=120,H=80,g=edgeGeom(p,W-16,H-24),ox=8+g.x0,oy=4+g.y0,ln={t:[ox,oy,ox+g.bw,oy],b:[ox,oy+g.bh,ox+g.bw,oy+g.bh],l:[ox,oy,ox,oy+g.bh],r:[ox+g.bw,oy,ox+g.bw,oy+g.bh]};
  const ay=oy+g.bh/2,ax0=ox+g.bw*.2,ax1=ox+g.bw*.8;
- return '<svg viewBox="0 0 '+W+' '+H+'" aria-label="Piece ka naksha: moti line par patti, teer grain ki disha"><rect x="'+ox+'" y="'+oy+'" width="'+g.bw+'" height="'+g.bh+'" fill="#F1E3C8" stroke="#555" stroke-width="1"/>'+
+ return '<svg viewBox="0 0 '+W+' '+H+'" aria-label="Piece ka naksha: moti line par Edge band, teer Grain ki disha"><rect x="'+ox+'" y="'+oy+'" width="'+g.bw+'" height="'+g.bh+'" fill="#F1E3C8" stroke="#555" stroke-width="1"/>'+
   g.sides.map(k=>'<line x1="'+ln[k][0]+'" y1="'+ln[k][1]+'" x2="'+ln[k][2]+'" y2="'+ln[k][3]+'" stroke="#E8772E" stroke-width="5" stroke-linecap="square"/>').join('')+
   '<line x1="'+ax0+'" y1="'+ay+'" x2="'+ax1+'" y2="'+ay+'" stroke="#333" stroke-width="2"/><path d="M'+ax1+' '+ay+'l-7 -4v8z M'+ax0+' '+ay+'l7 -4v8z" fill="#333"/>'+
   '<text x="'+(W/2)+'" y="'+(H-3)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#333">'+p.L+'</text><text x="'+(ox-3)+'" y="'+ay+'" text-anchor="end" dominant-baseline="middle" font-size="10" font-weight="700" fill="#333">'+p.W+'</text></svg>'}
@@ -812,8 +904,8 @@ async function stickerPDF(){
    x.font='800 '+(11*k)+'px Mukta';x.fillText(p.code,tx,oy+12*k);
    x.font='800 '+(4.4*k)+'px Mukta';x.fillText(p.name,tx,oy+18.5*k,36*k);
    x.font='400 '+(3.9*k)+'px Mukta';x.fillText(p.L+' × '+p.W+' × '+p.T+' mm',tx,oy+23.5*k,36*k);
-   x.fillText('Patti: '+EDGE[p.edge],tx,oy+28*k,36*k);
-   edgeDraw(x,p,ox+75*k,oy+10.5*k,21.5*k,15*k,k);x.fillStyle='#000';x.font='400 '+(2.6*k)+'px Mukta';x.textAlign='center';x.fillText('━ patti   ⟷ grain',ox+85.7*k,oy+29*k);x.textAlign='left';
+   x.fillText('Edge band: '+EDGE[p.edge],tx,oy+28*k,36*k);
+   edgeDraw(x,p,ox+75*k,oy+10.5*k,21.5*k,15*k,k);x.fillStyle='#000';x.font='400 '+(2.6*k)+'px Mukta';x.textAlign='center';x.fillText('━ Edge band  ⟷ Grain',ox+85.7*k,oy+29*k);x.textAlign='left';
    x.font='400 '+(3.3*k)+'px Mukta';x.fillText('Step '+(p.step+1)+'/'+STEPS.length+' · '+(S.job||'').slice(0,30),tx,oy+33*k,58*k);
    if(lg)x.drawImage(lg,ox+71*k,oy+3*k,25*k,25*k*200/1197)});
   if(pg)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
@@ -832,7 +924,11 @@ async function workPDF(){
  qrDraw(x,qrOf(linkFor(S,null)),152*k,214*k,44*k);x.fillStyle='#000';x.font='800 '+(6*k)+'px Mukta';x.fillText(S.code,152*k,206*k);x.font='400 '+(3.2*k)+'px Mukta';x.fillText('Poora design: scan karo',152*k,264*k);
  x.font='400 '+(4*k)+'px Mukta';let yy=200;[[M.cut.length+' piece'],[NEST.sheets.map(s=>s.T).filter(t=>t==S.t).length+' sheet '+S.t+' mm, '+NEST.sheets.filter(s=>s.T==S.b).length+' sheet '+S.b+' mm'],['Lagbhag barbaadi '+Math.round(NEST.waste*100)+'%'],...HW.rows.map(r=>[r[0]+': '+r[1]])].forEach(([t])=>{x.fillText(t,14*k,yy*k);yy+=6.5});
  x.font='400 '+(3.4*k)+'px Mukta';M.warn.slice(0,4).forEach(w=>{x.fillText('⚠ '+w,14*k,yy*k);yy+=5.5});
- const cols=[[12,'Number'],[30,'Naam'],[86,'Lambai'],[104,'Chaudai'],[122,'Motai'],[138,'Patti'],[166,'Step']];
+ {page();head('Material ka hisaab (BOQ)');const B=boq(M,S,NEST,HW);let y=38;
+  [['Board',B.board],['Laminate (barbaadi '+B.w+'% joda)',B.lam],['Hardware',B.hw]].forEach(([t,rows])=>{x.fillStyle='#38473A';x.fillRect(12*k,(y-5)*k,186*k,7*k);x.fillStyle='#fff';x.font='800 '+(4*k)+'px Mukta';x.fillText(t,14*k,y*k);y+=9;x.fillStyle='#000';
+   rows.forEach(r=>{x.font='600 '+(3.8*k)+'px Mukta';x.fillText(r[0],14*k,y*k,92*k);x.font='800 '+(3.8*k)+'px Mukta';x.fillText(r[1],108*k,y*k);x.font='400 '+(3*k)+'px Mukta';x.fillText(r[2],134*k,y*k,64*k);x.strokeStyle='#ddd';x.beginPath();x.moveTo(12*k,(y+2.2)*k);x.lineTo(198*k,(y+2.2)*k);x.stroke();y+=7.4});y+=5});
+  x.font='400 '+(3.2*k)+'px Mukta';x.fillText('Board ki ginti cutting naksha se. Laminate area se, 8×4 sheet. Hinge/channel aam niyam se.',14*k,y*k)}
+ const cols=[[12,'Number'],[30,'Naam'],[86,'Lambai'],[104,'Chaudai'],[122,'Motai'],[138,'Edge band'],[166,'Step']];
  const rows=M.cut;let i=0;
  while(i<rows.length){page();head('Cutting list');let y=36;x.font='800 '+(3.6*k)+'px Mukta';cols.forEach(([cx,t])=>x.fillText(t,cx*k,y*k));y+=6;x.font='400 '+(3.6*k)+'px Mukta';
   while(i<rows.length&&y<285){const p=rows[i];[p.code,p.name.slice(0,30),p.L,p.W,p.T,EDGE[p.edge].replace(' Taraf',''),p.step+1].forEach((v,j)=>x.fillText(String(v),cols[j][0]*k,y*k));x.strokeStyle='#ddd';x.beginPath();x.moveTo(12*k,(y+2)*k);x.lineTo(198*k,(y+2)*k);x.stroke();y+=6.6;i++}}
@@ -840,7 +936,7 @@ async function workPDF(){
  pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,297);
  return pdf.output('arraybuffer');
 }
-function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';return '\ufeff'+[['Number','Naam','Lambai','Chaudai','Motai','Patti','Kahan lagega','Step'],...M.cut.map(p=>[p.code,p.name,p.L,p.W,p.T,EDGE[p.edge],p.where,p.step+1])].map(r=>r.map(q).join(',')).join('\r\n')}
+function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';return '\ufeff'+[['Number','Naam','Lambai','Chaudai','Motai','Edge band','Kahan lagega','Step'],...M.cut.map(p=>[p.code,p.name,p.L,p.W,p.T,EDGE[p.edge],p.where,p.step+1])].map(r=>r.map(q).join(',')).join('\r\n')}
 $('dlStk').onclick=e=>saveFile(fname('stickers.pdf'),stickerPDF,e.currentTarget);
 $('dlWork').onclick=e=>saveFile(fname('workshop.pdf'),workPDF,e.currentTarget);
 $('sCopy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(linkFor(S,null));b.textContent='Copy ho gaya ✓'}catch(x){$('sNote').textContent=linkFor(S,null)}setTimeout(()=>b.textContent='Link copy karo',2500)};
@@ -853,11 +949,11 @@ window.claude?.use?.('downloads').then(d=>{DL=d}).catch(()=>{});
 function renderScan(){
  const p=M.cut.find(q=>q.i==sel);const n=M.cut.length;
  if(!p){$('scanbox').innerHTML='<p>Ye piece is design mein nahin mila.</p>';$('scantop').innerHTML='';return}
- $('scantop').innerHTML='<div class="sz"><div class="c">'+p.code+' · '+esc(p.name)+'</div><div class="d">'+p.L+' × '+p.W+' <small style="font-size:18px">× '+p.T+' mm</small></div><div class="pt">Patti: '+EDGE[p.edge]+'</div><button id="sSay" class="pri">🔊 Bol kar batao</button></div>'+edgeSvg(p);
+ $('scantop').innerHTML='<div class="sz"><div class="c">'+p.code+' · '+esc(p.name)+'</div><div class="d">'+p.L+' × '+p.W+' <small style="font-size:18px">× '+p.T+' mm</small></div><div class="pt">Edge band: '+EDGE[p.edge]+'</div><button id="sSay" class="pri">🔊 Bol kar batao</button></div>'+edgeSvg(p);
  $('sSay').onclick=()=>speakPiece(p);
  const before=STEPS.slice(0,p.step).join(' → ');
  $('scanbox').innerHTML='<div class="big">'+p.code+'</div><div class="nm">'+esc(p.name)+'</div>'+
- '<dl><dt>Size</dt><dd>'+p.L+' × '+p.W+' mm</dd><dt>Motai</dt><dd>'+p.T+' mm</dd><dt>Patti</dt><dd>'+EDGE[p.edge]+'</dd><dt>Kahan</dt><dd>'+esc(p.where)+'</dd><dt>Job</dt><dd>'+esc(S.code)+' · wardrobe '+S.no+' · '+S.W+'×'+S.H+'×'+S.D+'</dd></dl>'+
+ '<dl><dt>Size</dt><dd>'+p.L+' × '+p.W+' mm</dd><dt>Motai</dt><dd>'+p.T+' mm</dd><dt>Edge band</dt><dd>'+EDGE[p.edge]+'</dd><dt>Kahan</dt><dd>'+esc(p.where)+'</dd><dt>Job</dt><dd>'+esc(S.code)+' · wardrobe '+S.no+' · '+S.W+'×'+S.H+'×'+S.D+'</dd></dl>'+
  '<div style="font-weight:800">Step '+(p.step+1)+' / '+STEPS.length+': '+STEPS[p.step]+'</div><div class="steps">'+STEPS.map((s,i)=>'<span class="'+(i<p.step?'d':i==p.step?'c':'')+'"></span>').join('')+'</div>'+
  (before?'<p class="note">Isse pehle lag chuka ho: '+before+'</p>':'<p class="note">Ye sabse pehle lagne wala piece hai.</p>')+
  '<div class="row" style="margin-top:10px"><button id="sPrev">← Pichhla piece</button><button id="sNext">Agla piece →</button><button id="sFull">'+(VIEWER?'Poora job dekho':'Poora design kholo')+'</button></div>';
