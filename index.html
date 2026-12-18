@@ -110,7 +110,8 @@ body.viewer #app{grid-template-columns:minmax(0,1fr)}body.viewer #tp-draw .bar,b
 #jobh{font-weight:800;color:var(--te2);margin-left:auto}#emptyMsg{display:none}
 body.empty #emptyMsg{display:grid;place-items:center;position:absolute;inset:0;padding:24px;text-align:center;font-size:20px;font-weight:600}body.empty #tabs,body.empty #sum,body.empty #warn,body.empty #tools,body.empty #cv{display:none}
 /* scan mode */
-#scanbox{display:none}
+#scanbox,#scantop{display:none}
+body.scan #scantop{display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--card);border-bottom:2px solid var(--or)}#scantop .sz{flex:1;min-width:0}#scantop .c{font-size:30px;font-weight:800;color:var(--or);line-height:1}#scantop .d{font-size:30px;font-weight:800;line-height:1.1}#scantop .pt{font-size:16px;font-weight:700}#scantop svg{width:120px;height:80px;flex:none}#scantop button{min-height:44px;font-weight:800}
 body.scan #app>#panel,body.scan #tabs,body.scan #sum,body.scan #warn,body.scan #pick,body.scan header.top .dz{display:none}
 body.scan #app{grid-template-columns:minmax(0,1fr);min-height:0}
 body.scan #view{min-height:0;height:52vh}body.scan #play,body.scan #tFront{display:none}
@@ -129,6 +130,7 @@ body.scan #scanbox{display:block;padding:14px 16px 28px;background:var(--card)}
 <div id="app">
 <aside id="panel" hidden><select id="preset"></select></aside>
 <section id="stage">
+ <div id="scantop"></div>
  <div id="view"><canvas id="cv" aria-label="Wardrobe ka 3D model, ghumane ke liye kheencho"></canvas>
   <div id="cap"></div><div id="dims"><svg><path/></svg></div><div id="lbls"></div><div id="emptyMsg">Office se mila link kholo, ya piece ka QR scan karo.</div>
   <div id="pick"></div>
@@ -681,6 +683,24 @@ async function saveFile(name,data,btn){
  setTimeout(()=>btn.textContent=old,2600);
 }
 const fname=ext=>(S.code||'JOB')+'-W'+S.no+'-'+ext;
+const EDGE_HI={0:'पट्टी नहीं लगेगी',1:'आगे की एक लंबी तरफ़ पट्टी',2:'ऊपर की एक लंबी तरफ़ पट्टी',4:'चारों तरफ़ पट्टी'};
+/* piece ka chhota naksha: moti line = patti, teer = grain (lambai ki disha) */
+function edgeGeom(p,w,h){const r=p.W/p.L,bw=Math.min(w,h/Math.max(r,.12)),bh=Math.max(bw*r,h*.22),x0=(w-bw)/2,y0=(h-bh)/2;
+ const sides=p.edge==4?['t','b','l','r']:p.edge==1?['b']:p.edge==2?['t']:[];return {x0,y0,bw,bh,sides}}
+function edgeSvg(p){const W=120,H=80,g=edgeGeom(p,W-16,H-24),ox=8+g.x0,oy=4+g.y0,ln={t:[ox,oy,ox+g.bw,oy],b:[ox,oy+g.bh,ox+g.bw,oy+g.bh],l:[ox,oy,ox,oy+g.bh],r:[ox+g.bw,oy,ox+g.bw,oy+g.bh]};
+ const ay=oy+g.bh/2,ax0=ox+g.bw*.2,ax1=ox+g.bw*.8;
+ return '<svg viewBox="0 0 '+W+' '+H+'" aria-label="Piece ka naksha: moti line par patti, teer grain ki disha"><rect x="'+ox+'" y="'+oy+'" width="'+g.bw+'" height="'+g.bh+'" fill="#F1E3C8" stroke="#555" stroke-width="1"/>'+
+  g.sides.map(k=>'<line x1="'+ln[k][0]+'" y1="'+ln[k][1]+'" x2="'+ln[k][2]+'" y2="'+ln[k][3]+'" stroke="#E8772E" stroke-width="5" stroke-linecap="square"/>').join('')+
+  '<line x1="'+ax0+'" y1="'+ay+'" x2="'+ax1+'" y2="'+ay+'" stroke="#333" stroke-width="2"/><path d="M'+ax1+' '+ay+'l-7 -4v8z M'+ax0+' '+ay+'l7 -4v8z" fill="#333"/>'+
+  '<text x="'+(W/2)+'" y="'+(H-3)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#333">'+p.L+'</text><text x="'+(ox-3)+'" y="'+ay+'" text-anchor="end" dominant-baseline="middle" font-size="10" font-weight="700" fill="#333">'+p.W+'</text></svg>'}
+function edgeDraw(x,p,X,Y,w,h,k){const g=edgeGeom(p,w,h),ox=X+g.x0,oy=Y+g.y0;x.save();x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=.3*k;x.fillRect(ox,oy,g.bw,g.bh);x.strokeRect(ox,oy,g.bw,g.bh);
+ x.lineWidth=1.6*k;x.lineCap='square';const L={t:[ox,oy,ox+g.bw,oy],b:[ox,oy+g.bh,ox+g.bw,oy+g.bh],l:[ox,oy,ox,oy+g.bh],r:[ox+g.bw,oy,ox+g.bw,oy+g.bh]};
+ g.sides.forEach(s=>{x.beginPath();x.moveTo(L[s][0],L[s][1]);x.lineTo(L[s][2],L[s][3]);x.stroke()});
+ const ay=oy+g.bh/2,a0=ox+g.bw*.18,a1=ox+g.bw*.82,hd=Math.min(1.6*k,g.bh*.35);x.lineWidth=.45*k;x.beginPath();x.moveTo(a0,ay);x.lineTo(a1,ay);x.stroke();
+ x.fillStyle='#000';x.beginPath();x.moveTo(a1,ay);x.lineTo(a1-hd*1.4,ay-hd);x.lineTo(a1-hd*1.4,ay+hd);x.fill();x.beginPath();x.moveTo(a0,ay);x.lineTo(a0+hd*1.4,ay-hd);x.lineTo(a0+hd*1.4,ay+hd);x.fill();x.restore()}
+function speakPiece(p){if(!('speechSynthesis' in window)){toast('Is phone mein awaaz wala feature nahin hai.');return}speechSynthesis.cancel();
+ const t='पीस नंबर '+p.i+'. '+p.name+'. लंबाई '+p.L+', चौड़ाई '+p.W+', मोटाई '+p.T+' मिलीमीटर. '+EDGE_HI[p.edge]+'. '+p.where+'. स्टेप '+(p.step+1)+'.';
+ const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^hi/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
 async function stickerPDF(){
  await loadJsPDF();await document.fonts.load('800 40px Mukta');await document.fonts.load('400 20px Mukta');
  const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'}),k=8,c=document.createElement('canvas');c.width=210*k;c.height=297*k;const x=c.getContext('2d');
@@ -692,10 +712,11 @@ async function stickerPDF(){
    qrDraw(x,qrOf(linkFor(S,p)),ox+2.5*k,oy+3*k,32*k);
    const tx=ox+37*k;x.fillStyle='#000';x.textBaseline='alphabetic';x.textAlign='left';
    x.font='800 '+(11*k)+'px Mukta';x.fillText(p.code,tx,oy+12*k);
-   x.font='800 '+(4.4*k)+'px Mukta';x.fillText(p.name,tx,oy+18.5*k);
-   x.font='400 '+(3.9*k)+'px Mukta';x.fillText(p.L+' × '+p.W+' × '+p.T+' mm',tx,oy+23.5*k);
-   x.fillText('Patti: '+EDGE[p.edge],tx,oy+28*k);
-   x.font='400 '+(3.3*k)+'px Mukta';x.fillText('Step '+(p.step+1)+'/'+STEPS.length+' · '+(S.job||'').slice(0,30),tx,oy+33*k);
+   x.font='800 '+(4.4*k)+'px Mukta';x.fillText(p.name,tx,oy+18.5*k,36*k);
+   x.font='400 '+(3.9*k)+'px Mukta';x.fillText(p.L+' × '+p.W+' × '+p.T+' mm',tx,oy+23.5*k,36*k);
+   x.fillText('Patti: '+EDGE[p.edge],tx,oy+28*k,36*k);
+   edgeDraw(x,p,ox+75*k,oy+10.5*k,21.5*k,15*k,k);x.fillStyle='#000';x.font='400 '+(2.6*k)+'px Mukta';x.textAlign='center';x.fillText('━ patti   ⟷ grain',ox+85.7*k,oy+29*k);x.textAlign='left';
+   x.font='400 '+(3.3*k)+'px Mukta';x.fillText('Step '+(p.step+1)+'/'+STEPS.length+' · '+(S.job||'').slice(0,30),tx,oy+33*k,58*k);
    if(lg)x.drawImage(lg,ox+71*k,oy+3*k,25*k,25*k*200/1197)});
   if(pg)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
  }
@@ -733,7 +754,9 @@ window.claude?.use?.('downloads').then(d=>{DL=d}).catch(()=>{});
 /* ---------- scan mode (opened from a sticker) ---------- */
 function renderScan(){
  const p=M.cut.find(q=>q.i==sel);const n=M.cut.length;
- if(!p){$('scanbox').innerHTML='<p>Ye piece is design mein nahin mila.</p>';return}
+ if(!p){$('scanbox').innerHTML='<p>Ye piece is design mein nahin mila.</p>';$('scantop').innerHTML='';return}
+ $('scantop').innerHTML='<div class="sz"><div class="c">'+p.code+' · '+esc(p.name)+'</div><div class="d">'+p.L+' × '+p.W+' <small style="font-size:18px">× '+p.T+' mm</small></div><div class="pt">Patti: '+EDGE[p.edge]+'</div><button id="sSay" class="pri">🔊 Bol kar batao</button></div>'+edgeSvg(p);
+ $('sSay').onclick=()=>speakPiece(p);
  const before=STEPS.slice(0,p.step).join(' → ');
  $('scanbox').innerHTML='<div class="big">'+p.code+'</div><div class="nm">'+esc(p.name)+'</div>'+
  '<dl><dt>Size</dt><dd>'+p.L+' × '+p.W+' mm</dd><dt>Motai</dt><dd>'+p.T+' mm</dd><dt>Patti</dt><dd>'+EDGE[p.edge]+'</dd><dt>Kahan</dt><dd>'+esc(p.where)+'</dd><dt>Job</dt><dd>'+esc(S.code)+' · wardrobe '+S.no+' · '+S.W+'×'+S.H+'×'+S.D+'</dd></dl>'+
