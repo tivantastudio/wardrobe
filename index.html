@@ -47,6 +47,7 @@ header.top button{background:#F3F1ED;color:#1B1A18;box-shadow:inset 0 0 0 1px #D
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .seg{display:flex;gap:4px}.seg button{flex:1}
+body.scan #tabs,body.scan #sum,body.scan #warn{display:none!important}
 #mpv{display:none;padding:18px max(16px,2vw) 40px}body.mp #mpv{display:block}body.mp #app,body.mp #tabs{display:none}
 .mpw{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}.mph{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.mph h2{margin:0;font-size:26px}
 .mpc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}.mpc h3{margin:0 0 8px}.mpg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}@media(max-width:900px){.mpg{grid-template-columns:minmax(0,1fr)}}
@@ -146,6 +147,12 @@ body.scan #scanbox{display:block;padding:14px 16px 28px;background:var(--card)}
 const LANG=(()=>{try{return localStorage.getItem('tivanta-lang')||'hi'}catch(e){return 'hi'}})();
 const TRX=[
  // long sentences first
+ ['Khula hissa \\(bed / TV ke liye: neeche kuch nahin, sirf upar Loft\\)','Open bay (for a bed / TV: nothing below, only the Loft above)'],['^Khula hissa$','Open bay'],
+ ['\\((\\d+) khula hissa, sirf upar Loft\\)','($1 open bays, Loft only above)'],['\\(drawing ke naap se, page (\\d+)\\)','(from the drawing dimensions, page $1)'],
+ ['Kul height (.+?) drawing se\\.','Total height $1 from the drawing.'],['farsh se Top tak \\(khule hisse ki taraf\\)','floor to Top (open-bay side)'],
+ ['Partition (\\d+) \\(side\\)','Partition $1 (side)'],[' · jod partition ke upar',' · joint over a partition'],
+ ['Aluminium profile (\\d+) mm \\(3 meter / 10 ft lambi\\)','Aluminium profile $1 mm (3 m / 10 ft length)'],['Kul kaat (.+?) running meter = (.+?) running ft · (\\d+) frame, 45° kone','Total cut $1 running m = $2 running ft · $3 frames, 45° corners'],
+ ['Glass kul \\((.+?)\\)','Glass total ($1)'],['Glass ka type','Glass type'],['Glass ki thickness','Glass thickness'],['^Naam$','Names'],
  ['LED groove (.+?) mm: neeche wali satah par, aage ke kinare se 30 mm, baayein kinare se (\\d+) mm se (\\d+) mm lambi','LED groove $1 mm: on the bottom face, 30 mm from the front edge, starting $2 mm from the left edge, $3 mm long'],
  ['LED groove (.+?) mm: daayin satah par, aage ke kinare se 30 mm, neeche se (\\d+) mm se (\\d+) mm lambi','LED groove $1 mm: on the right face, 30 mm from the front edge, starting $2 mm from the bottom, $3 mm long'],
  ['LED groove (.+?) mm: baayin satah par, aage ke kinare se 30 mm, neeche se (\\d+) mm se (\\d+) mm lambi','LED groove $1 mm: on the left face, 30 mm from the front edge, starting $2 mm from the bottom, $3 mm long'],
@@ -356,7 +363,7 @@ const TRX=[
 ];
 const TRC=TRX.map(([a,b])=>[new RegExp(a,'g'),b]);
 /* Hindi mode: Roman Hindi -> Devanagari, technical terms stay in English */
-const HWD={"aadha": "आधा", "aadi": "आड़ी", "aage": "आगे", "aam": "आम", "aapki": "आपकी", "aapne": "आपने", "aari": "आरी", "aaya": "आया", "aaye": "आए", "ab": "अब", "abhi": "अभी", "adhoora": "अधूरा", "agar": "अगर", "agla": "अगला", "agle": "अगले", "alag": "अलग", "almari": "अलमारी", "andaaza": "अंदाज़ा", "andar": "अंदर", "apna": "अपना", "apne": "अपने", "apne-aap": "अपने-आप", "atka": "अटका", "aur": "और", "awaaz": "आवाज़", "baad": "बाद", "baaki": "बाकी", "baant": "बाँट", "baayan": "बायाँ", "baayin": "बाईं", "bacha": "बचा", "bachega": "बचेगा", "bachi": "बची", "bada": "बड़ा", "badal": "बदल", "badhao": "बढ़ाओ", "badhiya": "बढ़िया", "badla": "बदला", "badli": "बदली", "badlo": "बदलो", "bahar": "बाहर", "bahut": "बहुत", "ban": "बन", "bana": "बना", "banao": "बनाओ", "banayen": "बनाएँ", "banenge": "बनेंगे", "banta": "बनता", "bante": "बनते", "barbaadi": "बर्बादी", "batao": "बताओ", "batata": "बताता", "bataye": "बताए", "batwara": "बँटवारा", "beech": "बीच", "behtar": "बेहतर", "bhar": "भर", "bheje": "भेजे", "bhejna": "भेजना", "bhejo": "भेजो", "bhi": "भी", "bina": "बिना", "bol": "बोल", "chaaron": "चारों", "chadhane": "चढ़ाने", "chahiye": "चाहिए", "chakkar": "चक्कर", "chal": "चल", "chala": "चला", "chauda": "चौड़ा", "cheez": "चीज़", "chehra": "चेहरा", "chetavni": "चेतावनी", "chhapega": "छपेगा", "chhed": "छेद", "chhoote": "छूटे", "chhota": "छोटा", "chhoti": "छोटी", "chipkao": "चिपकाओ", "chuka": "चुका", "chuna": "चुना", "chunkar": "चुनकर", "chuno": "चुनो", "companiyon": "कंपनियों", "daale": "डाले", "daalo": "डालो", "daava": "दावा", "daayan": "दायाँ", "daayin": "दाईं", "dabao": "दबाओ", "dekhe": "देखे", "dekho": "देखो", "dhaancha": "ढाँचा", "dhaar": "धार", "dhaaridaar": "धारीदार", "di": "दी", "dikh": "दिख", "dikhao": "दिखाओ", "dikhata": "दिखाता", "dikhaye": "दिखाए", "dikhe": "दिखे", "dikhega": "दिखेगा", "disha": "दिशा", "diya": "दिया", "do": "दो", "dobara": "दोबारा", "dono": "दोनों", "doosra": "दूसरा", "doosri": "दूसरी", "dukanein": "दुकानें", "ek": "एक", "factoriyan": "फ़ैक्टरियाँ", "gaadi": "गाड़ी", "galat": "गलत", "galti": "गलती", "gaya": "गया", "ghumakar": "घुमाकर", "ghumane": "घुमाने", "ghumao": "घुमाओ", "ghumenge": "घूमेंगे", "ginti": "गिनती", "grahak": "ग्राहक", "grahakon": "ग्राहकों", "guna": "गुना", "hafte": "हफ़्ते", "hai": "है", "hain": "हैं", "har": "हर", "hat": "हट", "hata": "हटा", "hatao": "हटाओ", "hi": "ही", "hisaab": "हिसाब", "hissa": "हिस्सा", "hisson": "हिस्सों", "ho": "हो", "hogi": "होगी", "hona": "होना", "hoon": "हूँ", "hote": "होते", "hoti": "होती", "hua": "हुआ", "hue": "हुए", "hui": "हुई", "is": "इस", "ise": "इसे", "isi": "इसी", "isliye": "इसलिए", "isse": "इससे", "istemal": "इस्तेमाल", "ja": "जा", "jaanch": "जाँच", "jaancho": "जाँचो", "jaao": "जाओ", "jaata": "जाता", "jaayen": "जाएँ", "jagah": "जगह", "jaisa": "जैसा", "jaise": "जैसे", "jaldi": "जल्दी", "jhagda": "झगड़ा", "jhagde": "झगड़े", "jhuk": "झुक", "jhukega": "झुकेगा", "jo": "जो", "jod": "जोड़", "joda": "जोड़ा", "jodai": "जोड़ाई", "jodi": "जोड़ी", "jodne": "जोड़ने", "ka": "का", "kaam": "काम", "kaat": "काट", "kaata": "काटा", "kaatne": "काटने", "kab": "कब", "kaha": "कहा", "kahan": "कहाँ", "kaise": "कैसे", "kam": "कम", "kapde": "कपड़े", "kar": "कर", "kare": "करे", "karke": "करके", "karo": "करो", "karte": "करते", "karti": "करती", "karwao": "करवाओ", "katai": "कटाई", "katega": "कटेगा", "katte": "कटते", "kaun": "कौन", "ke": "के", "keel": "कील", "khaali": "ख़ाली", "khadi": "खड़ी", "khana": "खाना", "khane": "खाने", "kharab": "ख़राब", "kharonch": "खरोंच", "kheencho": "खींचो", "khiskao": "खिसकाओ", "kholkar": "खोलकर", "kholo": "खोलो", "kholte": "खोलते", "khud": "ख़ुद", "khul": "खुल", "khulega": "खुलेगा", "khulne": "खुलने", "ki": "की", "kis": "किस", "kisi": "किसी", "kitna": "कितना", "kiya": "किया", "ko": "को", "koi": "कोई", "kone": "कोने", "kram": "क्रम", "kshetrafal": "क्षेत्रफल", "kul": "कुल", "kya": "क्या", "laal": "लाल", "lag": "लग", "laga": "लगा", "lagao": "लगाओ", "lagate": "लगाते", "lagaya": "लगाया", "lagbhag": "लगभग", "lagega": "लगेगा", "lagne": "लगने", "lagta": "लगता", "lagti": "लगती", "lambi": "लंबी", "le": "ले", "lega": "लेगा", "leta": "लेता", "likh": "लिख", "likha": "लिखा", "likhe": "लिखे", "likhi": "लिखी", "likho": "लिखो", "likhte": "लिखते", "liye": "लिए", "lo": "लो", "maal": "माल", "maani": "मानी", "mahine": "महीने", "mango": "माँगो", "mein": "में", "mila": "मिला", "milaan": "मिलान", "mile": "मिले", "mili": "मिली", "milta": "मिलता", "milte": "मिलते", "moti": "मोटी", "na": "न", "naam": "नाम", "naap": "नाप", "naarangi": "नारंगी", "nahin": "नहीं", "naksha": "नक्शा", "namoona": "नमूना", "naya": "नया", "nayi": "नई", "ne": "ने", "neeche": "नीचे", "neele": "नीले", "niyam": "नियम", "ooncha": "ऊँचा", "paas": "पास", "paaya": "पाया", "padh": "पढ़", "padhi": "पढ़ी", "padhne": "पढ़ने", "padho": "पढ़ो", "pakad": "पकड़", "pakki": "पक्की", "par": "पर", "pata": "पता", "patla": "पतला", "patti": "पट्टी", "peechhe": "पीछे", "pehchaan": "पहचान", "pehchana": "पहचाना", "pehchane": "पहचाने", "pehle": "पहले", "pench": "पेंच", "phir": "फिर", "pichhla": "पिछला", "pichhle": "पिछले", "poora": "पूरा", "poore": "पूरे", "poori": "पूरी", "raha": "रहा", "rahe": "रहे", "rahenge": "रहेंगे", "rakhi": "रखी", "rakhna": "रखना", "rakho": "रखो", "rehta": "रहता", "reshe": "रेशे", "rukawat": "रुकावट", "rukiye": "रुकिए", "sa": "सा", "saada": "सादा", "saaf": "साफ़", "saamaan": "सामान", "saamna": "सामना", "saamne": "सामने", "saare": "सारे", "saari": "सारी", "saath": "साथ", "sab": "सब", "saboot": "सबूत", "sabse": "सबसे", "safai": "सफ़ाई", "sahi": "सही", "saki": "सकी", "sakta": "सकता", "sakte": "सकते", "samajh": "समझ", "samay": "समय", "satah": "सतह", "se": "से", "seedha": "सीधा", "seedhe": "सीधे", "seedhi": "सीधी", "shisha": "शीशा", "shuru": "शुरू", "si": "सी", "sirf": "सिर्फ़", "taaki": "ताकि", "taiyaar": "तैयार", "tak": "तक", "tala": "तला", "tale": "तले", "taraf": "तरफ़", "tarike": "तरीके", "tedha": "टेढ़ा", "teer": "तीर", "tha": "था", "thaili": "थैली", "theek": "ठीक", "to": "तो", "toh": "तो", "toota": "टूटा", "tukda": "टुकड़ा", "ukhdi": "उखड़ी", "unki": "उनकी", "upar": "ऊपर", "upar-neeche": "ऊपर-नीचे", "us": "उस", "uska": "उसका", "usmein": "उसमें", "wahi": "वही", "wajah": "वजह", "wala": "वाला", "wale": "वाले", "wali": "वाली", "wapas": "वापस", "warna": "वरना", "wo": "वो", "ya": "या", "yahan": "यहाँ", "yahi": "यही", "ye": "ये", "zaroorat": "ज़रूरत", "zaroori": "ज़रूरी", "zyada": "ज़्यादा", "khol": "खोल", "hoga": "होगा", "aadhe": "आधे", "bhejne": "भेजने", "kahin": "कहीं", "aakar": "आकार", "dabaate": "दबाते", "aap": "आप", "jud": "जुड़", "gayi": "गई", "lambai": "लंबाई", "kaate": "काटे", "bacche": "बच्चे", "jab": "जब", "tab": "तब", "kuch": "कुछ", "pakka": "पक्का", "aayega": "आएगा", "hogaya": "हो गया", "chunav": "चुनाव", "dikhta": "दिखता", "rakhta": "रखता", "ruko": "रुको", "chahte": "चाहते", "chalega": "चलेगा", "chalta": "चलता", "sakti": "सकती", "jitna": "जितना", "kyun": "क्यों", "zaroor": "ज़रूर", "apni": "अपनी", "hamara": "हमारा", "in": "इन", "hindi": "हिंदी", "aa": "आ", "de": "दे", "radd": "रद्द", "kism": "किस्म", "tip": "Tip", "bade": "बड़े", "chaudi": "चौड़ी", "chhote": "छोटे", "chuni": "चुनी", "dekha": "देखा", "kaato": "काटो", "katne": "कटने", "lagaye": "लगाए", "kaunsa": "कौन-सा", "taareekh": "तारीख़", "banane": "बनाने", "jaanchne": "जाँचने", "kinare": "किनारे", "baayein": "बाएँ", "milao": "मिलाओ", "asli": "असली", "kamzor": "कमज़ोर", "aamne-saamne": "आमने-सामने"};
+const HWD={"aadha": "आधा", "aadi": "आड़ी", "aage": "आगे", "aam": "आम", "aapki": "आपकी", "aapne": "आपने", "aari": "आरी", "aaya": "आया", "aaye": "आए", "ab": "अब", "abhi": "अभी", "adhoora": "अधूरा", "agar": "अगर", "agla": "अगला", "agle": "अगले", "alag": "अलग", "almari": "अलमारी", "andaaza": "अंदाज़ा", "andar": "अंदर", "apna": "अपना", "apne": "अपने", "apne-aap": "अपने-आप", "atka": "अटका", "aur": "और", "awaaz": "आवाज़", "baad": "बाद", "baaki": "बाकी", "baant": "बाँट", "baayan": "बायाँ", "baayin": "बाईं", "bacha": "बचा", "bachega": "बचेगा", "bachi": "बची", "bada": "बड़ा", "badal": "बदल", "badhao": "बढ़ाओ", "badhiya": "बढ़िया", "badla": "बदला", "badli": "बदली", "badlo": "बदलो", "bahar": "बाहर", "bahut": "बहुत", "ban": "बन", "bana": "बना", "banao": "बनाओ", "banayen": "बनाएँ", "banenge": "बनेंगे", "banta": "बनता", "bante": "बनते", "barbaadi": "बर्बादी", "batao": "बताओ", "batata": "बताता", "bataye": "बताए", "batwara": "बँटवारा", "beech": "बीच", "behtar": "बेहतर", "bhar": "भर", "bheje": "भेजे", "bhejna": "भेजना", "bhejo": "भेजो", "bhi": "भी", "bina": "बिना", "bol": "बोल", "chaaron": "चारों", "chadhane": "चढ़ाने", "chahiye": "चाहिए", "chakkar": "चक्कर", "chal": "चल", "chala": "चला", "chauda": "चौड़ा", "cheez": "चीज़", "chehra": "चेहरा", "chetavni": "चेतावनी", "chhapega": "छपेगा", "chhed": "छेद", "chhoote": "छूटे", "chhota": "छोटा", "chhoti": "छोटी", "chipkao": "चिपकाओ", "chuka": "चुका", "chuna": "चुना", "chunkar": "चुनकर", "chuno": "चुनो", "companiyon": "कंपनियों", "daale": "डाले", "daalo": "डालो", "daava": "दावा", "daayan": "दायाँ", "daayin": "दाईं", "dabao": "दबाओ", "dekhe": "देखे", "dekho": "देखो", "dhaancha": "ढाँचा", "dhaar": "धार", "dhaaridaar": "धारीदार", "di": "दी", "dikh": "दिख", "dikhao": "दिखाओ", "dikhata": "दिखाता", "dikhaye": "दिखाए", "dikhe": "दिखे", "dikhega": "दिखेगा", "disha": "दिशा", "diya": "दिया", "do": "दो", "dobara": "दोबारा", "dono": "दोनों", "doosra": "दूसरा", "doosri": "दूसरी", "dukanein": "दुकानें", "ek": "एक", "factoriyan": "फ़ैक्टरियाँ", "gaadi": "गाड़ी", "galat": "गलत", "galti": "गलती", "gaya": "गया", "ghumakar": "घुमाकर", "ghumane": "घुमाने", "ghumao": "घुमाओ", "ghumenge": "घूमेंगे", "ginti": "गिनती", "grahak": "ग्राहक", "grahakon": "ग्राहकों", "guna": "गुना", "hafte": "हफ़्ते", "hai": "है", "hain": "हैं", "har": "हर", "hat": "हट", "hata": "हटा", "hatao": "हटाओ", "hi": "ही", "hisaab": "हिसाब", "hissa": "हिस्सा", "hisson": "हिस्सों", "ho": "हो", "hogi": "होगी", "hona": "होना", "hoon": "हूँ", "hote": "होते", "hoti": "होती", "hua": "हुआ", "hue": "हुए", "hui": "हुई", "is": "इस", "ise": "इसे", "isi": "इसी", "isliye": "इसलिए", "isse": "इससे", "istemal": "इस्तेमाल", "ja": "जा", "jaanch": "जाँच", "jaancho": "जाँचो", "jaao": "जाओ", "jaata": "जाता", "jaayen": "जाएँ", "jagah": "जगह", "jaisa": "जैसा", "jaise": "जैसे", "jaldi": "जल्दी", "jhagda": "झगड़ा", "jhagde": "झगड़े", "jhuk": "झुक", "jhukega": "झुकेगा", "jo": "जो", "jod": "जोड़", "joda": "जोड़ा", "jodai": "जोड़ाई", "jodi": "जोड़ी", "jodne": "जोड़ने", "ka": "का", "kaam": "काम", "kaat": "काट", "kaata": "काटा", "kaatne": "काटने", "kab": "कब", "kaha": "कहा", "kahan": "कहाँ", "kaise": "कैसे", "kam": "कम", "kapde": "कपड़े", "kar": "कर", "kare": "करे", "karke": "करके", "karo": "करो", "karte": "करते", "karti": "करती", "karwao": "करवाओ", "katai": "कटाई", "katega": "कटेगा", "katte": "कटते", "kaun": "कौन", "ke": "के", "keel": "कील", "khaali": "ख़ाली", "khadi": "खड़ी", "khana": "खाना", "khane": "खाने", "kharab": "ख़राब", "kharonch": "खरोंच", "kheencho": "खींचो", "khiskao": "खिसकाओ", "kholkar": "खोलकर", "kholo": "खोलो", "kholte": "खोलते", "khud": "ख़ुद", "khul": "खुल", "khulega": "खुलेगा", "khulne": "खुलने", "ki": "की", "kis": "किस", "kisi": "किसी", "kitna": "कितना", "kiya": "किया", "ko": "को", "koi": "कोई", "kone": "कोने", "kram": "क्रम", "kshetrafal": "क्षेत्रफल", "kul": "कुल", "kya": "क्या", "laal": "लाल", "lag": "लग", "laga": "लगा", "lagao": "लगाओ", "lagate": "लगाते", "lagaya": "लगाया", "lagbhag": "लगभग", "lagega": "लगेगा", "lagne": "लगने", "lagta": "लगता", "lagti": "लगती", "lambi": "लंबी", "le": "ले", "lega": "लेगा", "leta": "लेता", "likh": "लिख", "likha": "लिखा", "likhe": "लिखे", "likhi": "लिखी", "likho": "लिखो", "likhte": "लिखते", "liye": "लिए", "lo": "लो", "maal": "माल", "maani": "मानी", "mahine": "महीने", "mango": "माँगो", "mein": "में", "mila": "मिला", "milaan": "मिलान", "mile": "मिले", "mili": "मिली", "milta": "मिलता", "milte": "मिलते", "moti": "मोटी", "na": "न", "naam": "नाम", "naap": "नाप", "naarangi": "नारंगी", "nahin": "नहीं", "naksha": "नक्शा", "namoona": "नमूना", "naya": "नया", "nayi": "नई", "ne": "ने", "neeche": "नीचे", "neele": "नीले", "niyam": "नियम", "ooncha": "ऊँचा", "paas": "पास", "paaya": "पाया", "padh": "पढ़", "padhi": "पढ़ी", "padhne": "पढ़ने", "padho": "पढ़ो", "pakad": "पकड़", "pakki": "पक्की", "par": "पर", "pata": "पता", "patla": "पतला", "patti": "पट्टी", "peechhe": "पीछे", "pehchaan": "पहचान", "pehchana": "पहचाना", "pehchane": "पहचाने", "pehle": "पहले", "pench": "पेंच", "phir": "फिर", "pichhla": "पिछला", "pichhle": "पिछले", "poora": "पूरा", "poore": "पूरे", "poori": "पूरी", "raha": "रहा", "rahe": "रहे", "rahenge": "रहेंगे", "rakhi": "रखी", "rakhna": "रखना", "rakho": "रखो", "rehta": "रहता", "reshe": "रेशे", "rukawat": "रुकावट", "rukiye": "रुकिए", "sa": "सा", "saada": "सादा", "saaf": "साफ़", "saamaan": "सामान", "saamna": "सामना", "saamne": "सामने", "saare": "सारे", "saari": "सारी", "saath": "साथ", "sab": "सब", "saboot": "सबूत", "sabse": "सबसे", "safai": "सफ़ाई", "sahi": "सही", "saki": "सकी", "sakta": "सकता", "sakte": "सकते", "samajh": "समझ", "samay": "समय", "satah": "सतह", "se": "से", "seedha": "सीधा", "seedhe": "सीधे", "seedhi": "सीधी", "shisha": "शीशा", "shuru": "शुरू", "si": "सी", "sirf": "सिर्फ़", "taaki": "ताकि", "taiyaar": "तैयार", "tak": "तक", "tala": "तला", "tale": "तले", "taraf": "तरफ़", "tarike": "तरीके", "tedha": "टेढ़ा", "teer": "तीर", "tha": "था", "thaili": "थैली", "theek": "ठीक", "to": "तो", "toh": "तो", "toota": "टूटा", "tukda": "टुकड़ा", "ukhdi": "उखड़ी", "unki": "उनकी", "upar": "ऊपर", "upar-neeche": "ऊपर-नीचे", "us": "उस", "uska": "उसका", "usmein": "उसमें", "wahi": "वही", "wajah": "वजह", "wala": "वाला", "wale": "वाले", "wali": "वाली", "wapas": "वापस", "warna": "वरना", "wo": "वो", "ya": "या", "yahan": "यहाँ", "yahi": "यही", "ye": "ये", "zaroorat": "ज़रूरत", "zaroori": "ज़रूरी", "zyada": "ज़्यादा", "khol": "खोल", "hoga": "होगा", "aadhe": "आधे", "bhejne": "भेजने", "kahin": "कहीं", "aakar": "आकार", "dabaate": "दबाते", "aap": "आप", "jud": "जुड़", "gayi": "गई", "lambai": "लंबाई", "kaate": "काटे", "bacche": "बच्चे", "jab": "जब", "tab": "तब", "kuch": "कुछ", "pakka": "पक्का", "aayega": "आएगा", "hogaya": "हो गया", "chunav": "चुनाव", "dikhta": "दिखता", "rakhta": "रखता", "ruko": "रुको", "chahte": "चाहते", "chalega": "चलेगा", "chalta": "चलता", "sakti": "सकती", "jitna": "जितना", "kyun": "क्यों", "zaroor": "ज़रूर", "apni": "अपनी", "hamara": "हमारा", "in": "इन", "hindi": "हिंदी", "aa": "आ", "de": "दे", "radd": "रद्द", "kism": "किस्म", "tip": "Tip", "bade": "बड़े", "chaudi": "चौड़ी", "chhote": "छोटे", "chuni": "चुनी", "dekha": "देखा", "kaato": "काटो", "katne": "कटने", "lagaye": "लगाए", "kaunsa": "कौन-सा", "taareekh": "तारीख़", "banane": "बनाने", "jaanchne": "जाँचने", "kinare": "किनारे", "baayein": "बाएँ", "milao": "मिलाओ", "asli": "असली", "kamzor": "कमज़ोर", "aamne-saamne": "आमने-सामने", "khula": "खुला", "khule": "खुले", "hisse": "हिस्से", "farsh": "फ़र्श"};
 const HPC=[[/Rakhna band/g,'रखना बंद'],[/\bRev (\d+)/g,'Rev $1']];
 function TR(s){if(s==null)return s;let o=String(s);if(!/[a-z]/i.test(o)||/https?:\/\//.test(o))return o;
  if(LANG=='en'){for(const [re,r] of TRC)o=o.replace(re,r);return o}
@@ -372,6 +379,7 @@ function TR(s){if(s==null)return s;let o=String(s);if(!/[a-z]/i.test(o)||/https?
  new MutationObserver(ms=>ms.forEach(m=>{if(m.type=='characterData')fix(m.target);else if(m.type=='attributes')fix(m.target);else m.addedNodes.forEach(fix)})).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
  document.addEventListener('DOMContentLoaded',()=>{fix(document.body);document.title=TR(document.title)});
 }
+
 </script>
 </head>
 <body>
@@ -384,7 +392,7 @@ function TR(s){if(s==null)return s;let o=String(s);if(!/[a-z]/i.test(o)||/https?
  <div id="view"><canvas id="cv" aria-label="Wardrobe ka 3D model, ghumane ke liye kheencho"></canvas>
   <div id="cap"></div><div id="dims"><svg><path/></svg></div><div id="lbls"></div><div id="emptyMsg">Office se mila link kholo, ya piece ka QR scan karo.</div>
   <div id="pick"></div>
-  <div id="tools"><button id="play" class="pri">▶ Banta dikhao</button><button id="tSh">Shutter</button><button id="tEx">Kholkar dekho</button><button id="tRot">Ghumao</button><button id="tDr">Drawer kholo</button><button id="tFront">Saamne se</button><button id="tNp">Naap</button><button id="tGl">Shisha</button><button id="tCl">Kapde</button></div>
+  <div id="tools"><button id="play" class="pri">▶ Banta dikhao</button><button id="tSh">Shutter</button><button id="tEx">Kholkar dekho</button><button id="tRot">Ghumao</button><button id="tDr">Drawer kholo</button><button id="tFront">Saamne se</button><button id="tNp">Naap</button><button id="tNm">Naam</button><button id="tGl">Shisha</button><button id="tCl">Kapde</button></div>
  </div>
  <div id="sum"></div><div id="warn"></div>
  <div id="scanbox"></div>
@@ -414,6 +422,8 @@ const LOGO=document.getElementById('logo').src;let LOGOIMG=null;const logoImg=()
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const KN={D:'Drawer',F:'Khana',R:'Hanging'};
+const cellName=c=>(c.a&&ACC[c.a]?ACC[c.a].n:c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Shelf')+(c.l?' · LED':'');
+let nm=(()=>{try{return localStorage.getItem('tivanta-nm')!='0'}catch(e){return true}})();
 /* ---------- unit: andar sab mm, dikhana mm / inch / feet-inch ---------- */
 let UNIT=(()=>{try{return localStorage.getItem('tivanta-unit')||'mm'}catch(e){return 'mm'}})();
 const UL={mm:'mm',in:'inch',ft:'feet-inch'};
@@ -437,6 +447,7 @@ const ACC={W:{n:'Watch drawer',k:'D',h:120,hw:'Watch drawer insert (velvet tray 
  T:{n:'Trouser rack',k:'F',h:650,hw:'Trouser rack (pull-out, soft close)'},S:{n:'Shoe rack',k:'F',h:550,hw:'Shoe rack (pull-out)'},L:{n:'Locker',k:'F',h:350,hw:'Locker (digital safe / lock wala box)'},
  H:{n:'Hydraulic rod',k:'R',h:900,hw:'Hydraulic pull-down hanger'}};
 const LPS={10:[10,7],12:[12,8],16:[16,9]},lpOf=d=>LPS[d&&d.lp]?d.lp:12,LNM={LH:'Profile light (shelf ke neeche)',LV:'Profile light (dono side khadi)',LX:'Light hatao'};
+const GLT={C:'Clear',F:'Frosted',T:'Tinted',R:'Reflective',L:'Lacquered (back painted)',M:'Mirror'},GTH=[4,5,6,8],glName=d=>(GLT[d.gt]||'Clear')+' '+(GTH.includes(d.gth)?d.gth:5)+' mm',pwOf=d=>[18,20].includes(d.pw)?d.pw:45;
 const STEPS=['Bottom aur Skirting','Dono side','Top','Partition','Back','Shelf aur rod','Drawer','Shutter','Loft'];
 const WCOL=['#1F77B4','#D62728','#2CA02C','#FF7F0E','#9467BD','#8C564B','#E377C2','#17BECF'];
 const EDGE_S={0:'nahin',1:'aage 1 taraf',2:'upar 1 taraf',4:'chaaron taraf'};
@@ -478,8 +489,8 @@ const hist=[];
 
 const ck=x=>{let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))>>>0;return (h%1679616).toString(36).padStart(4,'0')};
 function enc(d){
- const a=['v2','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);if(d.mat&&d.mat!='P')a.push('m'+d.mat);if(d.wst!=null&&d.wst!=10)a.push('x'+d.wst);if(d.sz&&!(d.sz[0]==2440&&d.sz[1]==1220))a.push('z'+d.sz[0]+'x'+d.sz[1]);if(d.door=='S')a.push('oS'+(d.sn||0)+(d.sgl?'g':''));if(d.pw&&d.pw!=45)a.push('f'+d.pw);if(d.lp&&d.lp!=12)a.push('e'+d.lp);
- d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+s.sh+(s.g?'g':''));s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)+(it.k=='R'&&it.r&&it.r!=70?'r'+it.r:'')+(it.a?'a'+it.a:'')+(it.l?'l'+it.l:'')))});
+ const a=['v2','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);if(d.mat&&d.mat!='P')a.push('m'+d.mat);if(d.wst!=null&&d.wst!=10)a.push('x'+d.wst);if(d.sz&&!(d.sz[0]==2440&&d.sz[1]==1220))a.push('z'+d.sz[0]+'x'+d.sz[1]);if(d.door=='S')a.push('oS'+(d.sn||0)+(d.sgl?'g':''));if(d.pw&&d.pw!=45)a.push('f'+d.pw);if(d.lp&&d.lp!=12)a.push('e'+d.lp);if((d.gt&&d.gt!='C')||(d.gth&&d.gth!=5))a.push('y'+(d.gt||'C')+(d.gth||5));
+ d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+(s.o?0:s.sh)+(s.g&&!s.o?'g':'')+(s.o?'o':''));s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)+(it.k=='R'&&it.r&&it.r!=70?'r'+it.r:'')+(it.a?'a'+it.a:'')+(it.l?'l'+it.l:'')))});
  if(d.gr)a.push('g1');if(d.gd)a.push('q'+d.gd);a.push('r'+(d.rev||1));
  const b=a.join('-');return b+'-k'+ck(b);
 }
@@ -491,8 +502,8 @@ function dec(str){
   if(c=='j')d.code=v.replace(/[^A-Za-z0-9]/g,'').slice(0,10);
   else if(c=='n')d.no=clamp(n||1,1,20);
   else if(c=='w')d.W=clamp(n||0,300,6000);else if(c=='h')d.H=clamp(n||0,300,3000);else if(c=='d')d.D=clamp(n||0,250,900);
-  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);else if(c=='m'&&MATS[v])d.mat=v;else if(c=='x')d.wst=clamp(isNaN(n)?10:n,0,40);else if(c=='e')d.lp=LPS[n]?n:12;else if(c=='z'){const m=v.split('x'),a=parseInt(m[0],10)||2440,b=parseInt(m[1],10)||1220;d.sz=[clamp(Math.max(a,b),600,3660),clamp(Math.min(a,b),300,1830)]}else if(c=='o'&&v[0]=='S'){d.door='S';d.sn=clamp(parseInt(v.slice(1),10)||0,0,4);if(d.sn==1)d.sn=2;if(/g/.test(v))d.sgl=1}else if(c=='f')d.pw=n==20?20:45;else if(c=='g')d.gr=1;else if(c=='q')d.gd=clamp(n||0,0,200);else if(c=='r')d.rev=clamp(n||1,1,999);
-  else if(c=='S'){const m=v.split('x');d.secs.push({w:m[0]=='a'?0:clamp(parseInt(m[0],10)||0,0,3000),sh:clamp(parseInt(m[1],10)||0,0,2),items:[]});if(/g/.test(m[1]||''))d.secs[d.secs.length-1].g=1}
+  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);else if(c=='m'&&MATS[v])d.mat=v;else if(c=='x')d.wst=clamp(isNaN(n)?10:n,0,40);else if(c=='e')d.lp=LPS[n]?n:12;else if(c=='y'){if(GLT[v[0]]&&v[0]!='C')d.gt=v[0];const th=parseInt(v.slice(1),10);if(GTH.includes(th)&&th!=5)d.gth=th}else if(c=='z'){const m=v.split('x'),a=parseInt(m[0],10)||2440,b=parseInt(m[1],10)||1220;d.sz=[clamp(Math.max(a,b),600,3660),clamp(Math.min(a,b),300,1830)]}else if(c=='o'&&v[0]=='S'){d.door='S';d.sn=clamp(parseInt(v.slice(1),10)||0,0,4);if(d.sn==1)d.sn=2;if(/g/.test(v))d.sgl=1}else if(c=='f')d.pw=n==20||n==18?n:45;else if(c=='g')d.gr=1;else if(c=='q')d.gd=clamp(n||0,0,200);else if(c=='r')d.rev=clamp(n||1,1,999);
+  else if(c=='S'){const m=v.split('x');d.secs.push({w:m[0]=='a'?0:clamp(parseInt(m[0],10)||0,0,3000),sh:clamp(parseInt(m[1],10)||0,0,2),items:[]});if(/g/.test(m[1]||''))d.secs[d.secs.length-1].g=1;if(/o/.test(m[1]||'')){const q=d.secs[d.secs.length-1];q.o=1;q.sh=0;delete q.g}}
   else if('DFR'.includes(c)&&d.secs.length){const it={k:c,h:clamp(n||0,0,3000)},rm=/r(\d+)/.exec(v);if(c=='R'&&rm)it.r=clamp(+rm[1],30,2500);const am=/a([A-Z])/.exec(v);if(am&&ACC[am[1]]&&ACC[am[1]].k.includes(c))it.a=am[1];const lm=/l([hvb])/.exec(v);if(lm&&c!='D')it.l=lm[1];d.secs[d.secs.length-1].items.push(it)}
   else if(c=='P')piece=n||0;
  }
@@ -526,28 +537,34 @@ function build(d){
  const ps=[],hw=[],cells=[],leds=[];const R=v=>Math.round(v);
  const add=(step,kind,key,name,where,box,L,Wd,T,edge,sec)=>ps.push({step,kind,key,name,where,box,L:R(Math.max(L,Wd)),W:R(Math.min(L,Wd)),T,edge,sec});
  const Hi=H-P-2*t;
- add(0,'bot','bot','Bottom','Sabse neeche, Skirting ke upar',[t,W-t,P,P+t,b,D],W-2*t,D-b,t,1);
- if(P>0)add(0,'pl','pl','Skirting','Neeche saamne, 60 mm andar',[t,W-t,0,P,D-60-t,D-60],W-2*t,P,t,1);
+ const ULx=sheetOf(d)[0]-20,SPL=secX.slice(0,-1).map(q=>q.x1+t/2);
+ const addX=(step,kind,key,name,where,box,Wd,T,edge,sec)=>{const xa=box[0],xb=box[1],pcs=[];let a=xa;while(xb-a>ULx){const c=SPL.filter(x=>x>a+200&&x<=a+ULx&&x<xb-100).pop();if(c==null)break;pcs.push([a,c]);a=c}pcs.push([a,xb]);
+  pcs.forEach(([p,q],k)=>add(step,kind,key+(k?'_'+k:''),name+(pcs.length>1?' ('+(k+1)+'/'+pcs.length+')':''),where+(pcs.length>1?' · jod partition ke upar':''),[p,q,...box.slice(2)],q-p,Wd,T,edge,sec))};
+ const OP=i=>!!(d.secs[i]&&d.secs[i].o),runs=[];for(let i=0;i<n;i++){if(OP(i))continue;if(runs.length&&runs[runs.length-1][1]==i-1)runs[runs.length-1][1]=i;else runs.push([i,i])}
+ runs.forEach(([i0,i1],k)=>{const xa=i0==0?t:secX[i0].x0,xb=i1==n-1?W-t:secX[i1].x1,sf=runs.length>1?' '+(k+1):'',wh=runs.length>1?' (section '+(i0+1)+(i1>i0?'-'+(i1+1):'')+')':'';
+  addX(0,'bot','bot'+(k||''),'Bottom'+sf,'Sabse neeche, Skirting ke upar'+wh,[xa,xb,P,P+t,b,D],D-b,t,1);
+  if(P>0)addX(0,'pl','pl'+(k||''),'Skirting'+sf,'Neeche saamne, 60 mm andar'+wh,[xa,xb,0,P,D-60-t,D-60],P,t,1)});
  add(1,'sL','sL','Baayan side','Baayin taraf, poori height',[0,t,0,H,b,D],H,D-b,t,1);
  add(1,'sR','sR','Daayan side','Daayin taraf, poori height',[W-t,W,0,H,b,D],H,D-b,t,1);
- add(2,'top','top','Top','Sabse upar, dono side ke beech',[t,W-t,H-t,H,b,D],W-2*t,D-b,t,1);
- for(let i=0;i<n-1;i++)add(3,'par','par'+i,'Partition '+(i+1),'Section '+(i+1)+' aur '+(i+2)+' ke beech',[secX[i].x1,secX[i].x1+t,P+t,H-t,b,D],Hi,D-b,t,1,i);
- {const [a0,b0]=sheetOf(d),UL=a0-20,UW=b0-20,fit=(a,b)=>Math.max(a,b)<=UL&&Math.min(a,b)<=UW;secX.forEach((s,i)=>{const l=i==0?0:s.x0-t/2,r=i==n-1?W:s.x1+t/2,bh=H-P,bw=r-l;let nb=1;while(nb<3&&!fit(bh/nb,bw))nb++;if(!fit(bh/nb,bw))nb=1;if(nb==2){const ym=P+bh/2;add(4,'back','back'+i,'Back '+(i+1)+' neeche','Section '+(i+1)+' ke peechhe, neeche ka aadha (jod beech mein patti par)',[l,r,P,ym,0,b],bh/2,bw,b,0,i);add(4,'back','back'+i+'u','Back '+(i+1)+' upar','Section '+(i+1)+' ke peechhe, upar ka aadha',[l,r,ym,H,0,b],bh/2,bw,b,0,i)}else if(nb==3){const h3=bh/3,y1=P+h3,y2=P+2*h3;add(4,'back','back'+i,'Back '+(i+1)+' neeche','Section '+(i+1)+' ke peechhe, neeche ka hissa',[l,r,P,y1,0,b],h3,bw,b,0,i);add(4,'back','back'+i+'m','Back '+(i+1)+' beech','Section '+(i+1)+' ke peechhe, beech ka hissa',[l,r,y1,y2,0,b],h3,bw,b,0,i);add(4,'back','back'+i+'u','Back '+(i+1)+' upar','Section '+(i+1)+' ke peechhe, upar ka hissa',[l,r,y2,H,0,b],h3,bw,b,0,i)}else add(4,'back','back'+i,'Back '+(i+1),'Section '+(i+1)+' ke peechhe, keel se',[l,r,P,H,0,b],bh,bw,b,0,i);if(nb>1)warn.push('Back '+(i+1)+' ek sheet se bada tha, isliye '+nb+' hisson mein kaata hai. Jod ke peechhe patti lagao.')})}
+ addX(2,'top','top','Top','Sabse upar, dono side ke beech',[t,W-t,H-t,H,b,D],D-b,t,1);
+ for(let i=0;i<n-1;i++){if(OP(i)&&OP(i+1))continue;if(OP(i)||OP(i+1))add(3,'par','par'+i,'Partition '+(i+1)+' (side)','Section '+(i+1)+' aur '+(i+2)+' ke beech, farsh se Top tak (khule hisse ki taraf)',[secX[i].x1,secX[i].x1+t,0,H-t,b,D],H-t,D-b,t,1,i);else add(3,'par','par'+i,'Partition '+(i+1),'Section '+(i+1)+' aur '+(i+2)+' ke beech',[secX[i].x1,secX[i].x1+t,P+t,H-t,b,D],Hi,D-b,t,1,i)}
+ {const [a0,b0]=sheetOf(d),UL=a0-20,UW=b0-20,fit=(a,b)=>Math.max(a,b)<=UL&&Math.min(a,b)<=UW;secX.forEach((s,i)=>{if(OP(i))return;const l=i==0?0:s.x0-t/2,r=i==n-1?W:s.x1+t/2,bh=H-P,bw=r-l;let nb=1;while(nb<3&&!fit(bh/nb,bw))nb++;if(!fit(bh/nb,bw))nb=1;if(nb==2){const ym=P+bh/2;add(4,'back','back'+i,'Back '+(i+1)+' neeche','Section '+(i+1)+' ke peechhe, neeche ka aadha (jod beech mein patti par)',[l,r,P,ym,0,b],bh/2,bw,b,0,i);add(4,'back','back'+i+'u','Back '+(i+1)+' upar','Section '+(i+1)+' ke peechhe, upar ka aadha',[l,r,ym,H,0,b],bh/2,bw,b,0,i)}else if(nb==3){const h3=bh/3,y1=P+h3,y2=P+2*h3;add(4,'back','back'+i,'Back '+(i+1)+' neeche','Section '+(i+1)+' ke peechhe, neeche ka hissa',[l,r,P,y1,0,b],h3,bw,b,0,i);add(4,'back','back'+i+'m','Back '+(i+1)+' beech','Section '+(i+1)+' ke peechhe, beech ka hissa',[l,r,y1,y2,0,b],h3,bw,b,0,i);add(4,'back','back'+i+'u','Back '+(i+1)+' upar','Section '+(i+1)+' ke peechhe, upar ka hissa',[l,r,y2,H,0,b],h3,bw,b,0,i)}else add(4,'back','back'+i,'Back '+(i+1),'Section '+(i+1)+' ke peechhe, keel se',[l,r,P,H,0,b],bh,bw,b,0,i);if(nb>1)warn.push('Back '+(i+1)+' ek sheet se bada tha, isliye '+nb+' hisson mein kaata hai. Jod ke peechhe patti lagao.')})}
  const Ls=clamp(Math.floor((D-b-t-40)/50)*50,250,550);
  const hingeN=(h,w,g)=>(h<900?2:h<1600?3:h<2000?4:h<=2400?5:6)+(w>600||g?1:0),block=[];
- const PW=d.pw==20?20:45,GD=d.gd||(PW==20?26:70),PD=PW==20?20:22,prof=[],doors=[],SL=d.door=='S';
+ const PW=pwOf(d),GD=d.gd||(PW==45?70:PW==20?26:22),PD=PW==45?22:20,prof=[],doors=[],SL=d.door=='S';
  const gdoor=(code,name,where,x0,x1,y0,y1,z0,sec,loft)=>{const w=R(x1-x0),h=R(y1-y0);prof.push({code,name,where,W:w,H:h,pw:PW,gw:w-GD,gh:h-GD,sec,loft});doors.push({box:[x0,x1,y0,y1],code,name,g:1,loft});
   const Q=(q,bx,ex)=>ps.push(Object.assign({step:7,kind:'acc',hw:1,door:1,sec,key:'gp'+code+q,col:0xB9BFC6,box:bx},ex));
   Q('l',[x0,x0+PW,y0,y1,z0,z0+PD]);Q('r',[x1-PW,x1,y0,y1,z0,z0+PD]);Q('t',[x0+PW,x1-PW,y1-PW,y1,z0,z0+PD]);Q('b',[x0+PW,x1-PW,y0,y0+PW,z0,z0+PD]);
   Q('g',[x0+PW,x1-PW,y0+PW,y1-PW,z0+PD/2-2.5,z0+PD/2+2.5],{col:0xBFDDEA,op:.32});
   if(w<250||h<250)warn.push(code+' glass shutter bahut chhota hai.');if(w>700)warn.push(code+' glass shutter '+fmtU(w)+' chauda hai, '+fmtU(600)+' tak rakhna behtar.')};
  d.secs.forEach((s,i)=>{
+  if(s.o)return;
   const {x0,x1,w}=secX[i],its=s.items,m=its.length;
   let sum=0;its.forEach((it,j)=>{if(j<m-1){sum+=it.h;if(!(it.k=='D'&&its[j+1].k=='D'))sum+=t}});
   const last=Hi-sum;if(last<120)warn.push('Section '+(i+1)+' mein upar wale khane ke liye sirf '+fmtU(last)+' bache hain.');
   let y=P+t,dn=0,sn=0;
   its.forEach((it,j)=>{
-   const h=j==m-1?Math.max(last,0):it.h;it._h=R(h);cells.push({sec:i,j,k:it.k,a:it.a,box:[x0,x1,y,y+h,b,D],w:R(w),h:R(h),d:R(D-b-10)});
+   const h=j==m-1?Math.max(last,0):it.h;it._h=R(h);cells.push({sec:i,j,k:it.k,a:it.a,l:it.l,box:[x0,x1,y,y+h,b,D],w:R(w),h:R(h),d:R(D-b-10)});
    if(it.l&&it.k!='D'&&h>60){const gw=LPS[lpOf(d)][0],zf=D-30;if(it.l!='v'){leds.push({sec:i,j,t:'h',len:R(w-10),x0:x0+5,x1:x1-5,y:y+h});ps.push({step:5,kind:'led',key:'s'+i+'L'+j+'h',hw:1,sec:i,box:[x0+5,x1-5,y+h-4,y+h,zf-gw,zf]})}if(it.l!='h')[[x0,x0+4,'L'],[x1-4,x1,'R']].forEach(([a,c,sd])=>{leds.push({sec:i,j,t:'v',len:R(h-10),x:sd=='L'?x0:x1,side:sd,y0:y+5,y1:y+h-5});ps.push({step:5,kind:'led',key:'s'+i+'L'+j+sd,hw:1,sec:i,box:[a,c,y+5,y+h-5,zf-gw,zf]})})}
    if(it.k=='D'){dn++;const bw=w-26,bh=Math.max(h-60,60),z1=D-20-t,z0=z1-Ls,lab='Drawer '+dn,wh='Section '+(i+1)+', '+lab+' (Neeche se)';
     if(h<120)warn.push('Section '+(i+1)+' ka '+lab+' bahut kam ooncha hai.');
@@ -569,7 +586,7 @@ function build(d){
    if(it.a&&ACC[it.a]&&ACC[it.a].k==it.k)accParts(it.a,{x0,x1,y,h,w,i,j,D,b,t,Ls},ps,hw);
    if(j<m-1&&!(it.k=='D'&&its[j+1].k=='D')){sn++;if(sn==1){const lim=t<=16||d.mat=='M'?600:750;if(w>1200)block.push('Section '+(i+1)+' ki Shelf '+fmtU(w)+' lambi hai ('+fmtU(1200)+' se zyada): beech mein partition daalo.');else if(w>900)warn.push('Zaroori: Section '+(i+1)+' ki Shelf '+fmtU(w)+' lambi hai ('+fmtU(900)+' se zyada). Neeche aluminium/ply stiffener patti lagao ya beech mein partition daalo, warna jhukega.');else if(w>lim)warn.push('Section '+(i+1)+' ki Shelf '+fmtU(w)+' lambi hai, '+fmtU(lim)+' se upar jhuk (sag) sakta hai. Neeche patti (stiffener) lagao ya partition daalo.')}add(5,'sh','s'+i+'s'+j,'Shelf '+(i+1)+'.'+sn,'Section '+(i+1)+', neeche se '+R(y+h-P)+' mm par',[x0,x1,y+h,y+h+t,b,D-10],w,D-b-10,t,1,i);y+=h+t}else y+=h;
   });
-  if(s.sh){const l=i==0?0:x0-t/2,r=i==n-1?W:x1+t/2,sw=(r-l)/s.sh;
+  if(s.sh){const l=i==0?0:OP(i-1)?x0-t:x0-t/2,r=i==n-1?W:OP(i+1)?x1+t:x1+t/2,sw=(r-l)/s.sh;
    for(let k=0;k<s.sh;k++){const side=s.sh==2?(k?'daayan ':'baayan '):'';if(SL)break;const sh0=H-P-3,hn=hingeN(sh0,sw-3,s.g);
     if(s.g){gdoor('G'+(i+1)+(s.sh==2?(k?'B':'A'):''),'Glass shutter '+(i+1)+(s.sh==2?(k?'B':'A'):''),'Section '+(i+1)+' ka '+side+'Glass profile shutter',l+k*sw+1.5,l+(k+1)*sw-1.5,P+1.5,H-1.5,D+2,i);hw.push(['ph',hn]);hw.push(['hd',1]);continue}
     add(7,'shut','s'+i+'u'+k,'Shutter '+(i+1)+(s.sh==2?(k?'B':'A'):''),'Section '+(i+1)+' ka '+side+'Shutter',[l+k*sw+1.5,l+(k+1)*sw-1.5,P+1.5,H-1.5,D+2,D+2+t],H-P-3,sw-3,t,4,i);
@@ -585,10 +602,10 @@ function build(d){
   if(dw>1200)warn.push('Sliding shutter '+fmtU(dw)+' chauda hai, ek aur shutter badhao.')}
  const LH=d.L||0;
  if(LH>0){const y0=H,y1=H+LH,st=ps.length;if(LH<2*t+80)warn.push('Loft bahut kam ooncha hai.');
-  add(8,'bot','Lbot','Loft bottom','Loft mein sabse neeche, wardrobe ke top ke upar',[t,W-t,y0,y0+t,b,D],W-2*t,D-b,t,1);
+  addX(8,'bot','Lbot','Loft bottom','Loft mein sabse neeche, wardrobe ke top ke upar',[t,W-t,y0,y0+t,b,D],D-b,t,1);
   add(8,'sL','LsL','Loft baayan side','Loft ki baayin taraf',[0,t,y0,y1,b,D],LH,D-b,t,1);
   add(8,'sR','LsR','Loft daayan side','Loft ki daayin taraf',[W-t,W,y0,y1,b,D],LH,D-b,t,1);
-  add(8,'top','Ltop','Loft top','Loft mein sabse upar',[t,W-t,y1-t,y1,b,D],W-2*t,D-b,t,1);
+  addX(8,'top','Ltop','Loft top','Loft mein sabse upar',[t,W-t,y1-t,y1,b,D],D-b,t,1);
   for(let i=0;i<n-1;i++)add(8,'par','Lpar'+i,'Loft partition '+(i+1),'Loft mein section '+(i+1)+' aur '+(i+2)+' ke beech',[secX[i].x1,secX[i].x1+t,y0+t,y1-t,b,D],LH-2*t,D-b,t,1,i);
   secX.forEach((s2,i)=>{const l=i==0?0:s2.x0-t/2,r=i==n-1?W:s2.x1+t/2,k2=Math.max(d.secs[i].sh,1),sw=(r-l)/k2;
    cells.push({sec:i,j:-1,k:'L',box:[s2.x0,s2.x1,y0+t,y1-t,b,D],w:R(s2.w),h:R(LH-2*t),d:R(D-b)});
@@ -657,7 +674,7 @@ function nest(cut,d){
 }
 function profBars(prof,L=3000,kf=5){const bits=[];prof.forEach(p=>{bits.push(p.H,p.H,p.W,p.W)});bits.sort((a,b)=>b-a);const bars=[];bits.forEach(x=>{const b=bars.find(b=>b.left>=x+kf);if(b){b.left-=x+kf;b.cuts.push(x)}else bars.push({left:L-x-kf,cuts:[x]})});return {n:bars.length,bars,run:bits.reduce((a,b)=>a+b,0)}}
 function profHTML(m){if(!m.prof||!m.prof.length)return '';const pb=profBars(m.prof);
- return '<h3 style="margin-top:18px">Glass profile shutter: aluminium profile aur glass ka naap</h3><p class="note">Profile '+m.PW+' mm. Frame ka naap bahar se bahar (mm). Profile ke kone 45° par kaatne hain, isliye length = frame ka poora naap. Glass = frame − '+m.GD+' mm (dono taraf groove ke andar).</p><div class="scroll"><table class="stack"><thead><tr><th>Number</th><th>Naam</th><th>Frame (Width × Height)</th><th>Vertical profile</th><th>Horizontal profile</th><th>Glass (5 mm)</th><th>Kahan lagega</th></tr></thead><tbody>'+
+ return '<h3 style="margin-top:18px">Glass profile shutter: aluminium profile aur glass ka naap</h3><p class="note">Profile '+m.PW+' mm. Frame ka naap bahar se bahar (mm). Profile ke kone 45° par kaatne hain, isliye length = frame ka poora naap. Glass = frame − '+m.GD+' mm (dono taraf groove ke andar).</p><div class="scroll"><table class="stack"><thead><tr><th>Number</th><th>Naam</th><th>Frame (Width × Height)</th><th>Vertical profile</th><th>Horizontal profile</th><th>Glass ('+glName(S)+')</th><th>Kahan lagega</th></tr></thead><tbody>'+
  m.prof.map(p=>'<tr><td class="code">'+p.code+'</td><td>'+esc(p.name)+'</td><td class="n"><b>'+U2x(p.W,p.H)+'</b></td><td class="n">2 × '+U2(p.H)+'</td><td class="n">2 × '+U2(p.W)+'</td><td class="n"><b>'+U2x(p.gw,p.gh)+'</b></td><td>'+esc(p.where)+'</td></tr>').join('')+'</tbody></table></div><p class="note"><b>3 meter profile ki ginti:</b> '+pb.n+' piece. '+pb.bars.map((b,i)=>'Bar '+(i+1)+': '+b.cuts.join(' + ')+' (bacha '+Math.max(0,Math.round(b.left))+')').join(' · ')+'</p>'}
 function hwList(m,d){
  const c={hg:0,hd:0,ph:0},ch={},rods=[];
@@ -703,10 +720,14 @@ function boq(m,d,ns,hw){const SH=2440*1220,w=(d.wst??10)/100,mat=MATS[d.mat||'P'
   ['Outer laminate (bahar, 1 mm)',sc(ou)+' sheet','Bahar ki Side, Top, Skirting · '+(ou/1e6).toFixed(1)+' m²'],
   ['Shutter laminate (1 mm, design wala)',sc(sh)+' sheet','Shutter aur Drawer ka saamna · '+(sh/1e6).toFixed(1)+' m²']];
  let gp=[];if(m.prof&&m.prof.length){const pb=profBars(m.prof),ga=m.prof.reduce((a,p)=>a+p.gw*p.gh,0);
-  gp=[['Aluminium profile '+m.PW+' mm (3 meter lambi)',pb.n+' piece','Kul kaat '+(pb.run/1000).toFixed(1)+' m, '+m.prof.length+' frame, 45° kone'],
-   ['Glass 5 mm',(ga/1e6).toFixed(2)+' m²',m.prof.length+' piece · '+[...new Set(m.prof.map(p=>p.gw+' × '+p.gh))].join(', ')+' mm'],
-   ['Glass rubber (gasket)',Math.ceil(m.prof.reduce((a,p)=>a+2*(p.gw+p.gh),0)/1000*1.1)+' meter','Glass ke chaaron taraf, 10% zyada']]}
- return {board,lam,hw:hw.rows,gp,w:Math.round(w*100),mat}}
+  const run=pb.run/1000,gn=glName(d),sz={};m.prof.forEach(p=>{const k=p.gw+' × '+p.gh;sz[k]=(sz[k]||0)+1});const sf=a=>(a/92903).toFixed(1);
+  gp=[['Aluminium profile '+m.PW+' mm (3 meter / 10 ft lambi)',pb.n+' piece','Kul kaat '+run.toFixed(1)+' running meter = '+(run*3.28084).toFixed(1)+' running ft · '+m.prof.length+' frame, 45° kone','3 m (10 ft)'],
+   ['Profile running length ('+m.PW+' mm)',run.toFixed(1)+' rmt',(run*3.28084).toFixed(1)+' running ft','—'],
+   ...Object.keys(sz).map(k=>{const [w,h]=k.split(' × ').map(Number);return ['Glass '+gn+': '+k+' mm',sz[k]+' piece',fmtL(w,'in')+' × '+fmtL(h,'in')+' · '+sf(w*h*sz[k])+' sq ft',k+' mm']}),
+   ['Glass kul ('+gn+')',sf(ga)+' sq ft',(ga/1e6).toFixed(2)+' m² · '+m.prof.length+' piece','—'],
+   ['Glass rubber (gasket)',Math.ceil(m.prof.reduce((a,p)=>a+2*(p.gw+p.gh),0)/1000*1.1)+' meter','Glass ke chaaron taraf, 10% zyada','—'],
+   ...hw.rows.filter(r=>/profile hinge|corner joint/i.test(r[0])).map(r=>[r[0],r[1],r[2],'—'])]}
+ return {board,lam,hw:gp.length?hw.rows.filter(r=>!/profile hinge|corner joint/i.test(r[0])):hw.rows,gp,w:Math.round(w*100),mat}}
 
 /* ---------- QR ---------- */
 const linkFor=(d,p)=>BASE+'#'+enc(d)+(p?'-P'+p.i:'');
@@ -873,10 +894,10 @@ function loop(now){
   $('cap').textContent=now>pl.end-400?'Taiyaar ✓':'Ban raha hai: '+(m.userData.p.hw?'Hanging rod':m.userData.p.name);$('cap').classList.add('show');
   if(now>pl.end){$('cap').classList.remove('show');if(pl.restore){shut=false;paint3d()}R3.play=null;syncTools()}}
  if(R3.hl&&(R3.ex>.05||R3.play))R3.hl.visible=false;
- const L=$('lbls');if(L.children.length&&M){const showAll=false&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan'),vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3();
+ const L=$('lbls');if(L.children.length&&M){const showAll=nm&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan'),vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3();
   for(let q=0;q<L.children.length;q++){const el=L.children[q],c=M.cells[q],isH=q===hov&&R3.hl.visible;if(!c||!(showAll||isH)){if(!el.hidden)el.hidden=true;continue}
    const [a,b2,c0,c1]=c.box;v.set(((a+b2)/2-S.W/2)*.001,(c0+c1)/2*.001,(S.D/2)*.001).project(cam);el.hidden=false;el.style.left=((v.x+1)/2*vw)+'px';el.style.top=((1-v.y)/2*vh)+'px';
-   const tx=isH?(c.a&&ACC[c.a]?ACC[c.a].n:c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Khana')+' · '+fmtL(c.w)+' × '+fmtU(c.h)+' · depth '+fmtU(c.d)+(!VIEWER&&(c.k=='F'||c.k=='R')?(c.k=='R'?' · double-click: rod hatao':' · double-click: rod lagao'):''):fmtL(c.w)+' × '+fmtL(c.h);if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
+   const tx=isH?cellName(c)+' · '+fmtL(c.w)+' × '+fmtU(c.h)+' · depth '+fmtU(c.d)+(!VIEWER&&(c.k=='F'||c.k=='R')?(c.k=='R'?' · double-click: rod hatao':' · double-click: rod lagao'):''):cellName(c);if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
  drawDims(cam);
  r.render(sc,cam);
 }
@@ -994,7 +1015,7 @@ function designFromGeom(m,k,how,tSel){
  const dd={W,H:Hb,P,L:Lf,t,secs};let dmsg='';
  if(/slid|स्लाइड|sliding/.test(allT)){dd.door='S';const nm=/(\d)\s*(?:door|shutter|panel|pallay|palla)/.exec(allT);if(nm&&+nm[1]>=2&&+nm[1]<=4)dd.sn=+nm[1];if(GLX.test(allT)||secs.every(s=>s.g))dd.sgl=1;secs.forEach(s=>delete s.g);dmsg=' Sliding shutter'+(dd.sgl?' (glass profile)':'')+' mila.'}
  else{const ng=secs.filter(s=>s.g).length;if(ng)dmsg=' Glass profile shutter: '+ng+' section.'}
- if(/\b20\s*mm\s*(?:al|alu|aluminium|aluminum)?\s*profile|slim/.test(allT))dd.pw=20;
+ if(/\b20\s*mm\s*(?:al|alu|aluminium|aluminum)?\s*profile|slim/.test(allT))dd.pw=20;if(/\b18\s*mm\s*(?:al|alu|aluminium|aluminum)?\s*profile(?!\s*light)/.test(allT))dd.pw=18;
  {const lm=/(10|12|16)\s*mm\s*(?:led\s*)?(?:profile\s*)?light|(?:profile\s*)?light\s*(?:profile\s*)?(10|12|16)\s*mm/.exec(allT);if(lm&&+(lm[1]||lm[2])!=12)dd.lp=+(lm[1]||lm[2]);
   const nl=secs.reduce((a,s)=>a+s.items.filter(i=>i.l).length,0);if(nl)dmsg+=' Profile light: '+nl+' khane'+(dd.lp?' ('+dd.lp+' mm)':'')+'.'}
  const nD=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='D').length,0),nR=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='R').length,0);
@@ -1010,10 +1031,10 @@ let pdfjsP=null;
 function loadPdfJs(){if(window.pdfjsLib)return Promise.resolve();if(!pdfjsP)pdfjsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';ok()};s.onerror=()=>{pdfjsP=null;no(new Error('PDF padhne wala hissa load nahin hua, internet jaancho'))};document.head.appendChild(s)});return pdfjsP}
 async function pdfGeom(buf){
  await loadPdfJs();const doc=await pdfjsLib.getDocument({data:buf}).promise;const O=pdfjsLib.OPS;let best=null;
- for(let pn=1;pn<=Math.min(doc.numPages,6);pn++){const pg=await doc.getPage(pn),ol=await pg.getOperatorList();
-  const segs=[],circ=[];let M=[1,0,0,1,0,0];const st=[];
+ const pages=[];for(let pn=1;pn<=Math.min(doc.numPages,6);pn++){const pg=await doc.getPage(pn),ol=await pg.getOperatorList();
+  const segs=[],circ=[];let M=[1,0,0,1,0,0];const st=[];const vp=pg.getViewport({scale:1}),VT=vp.transform,VH=vp.height;
   const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
-  const T=(x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
+  const T=(x,y)=>{const a=M[0]*x+M[2]*y+M[4],b=M[1]*x+M[3]*y+M[5];return [VT[0]*a+VT[2]*b+VT[4],VH-(VT[1]*a+VT[3]*b+VT[5])]};
   for(let i=0;i<ol.fnArray.length;i++){const fn=ol.fnArray[i],ar=ol.argsArray[i];
    if(fn==O.save)st.push(M.slice());else if(fn==O.restore)M=st.pop()||[1,0,0,1,0,0];else if(fn==O.transform)M=mul(M,ar);
    else if(fn==O.constructPath){const ops=ar[0],c=ar[1];let q=0,cur=null,start=null,sub=[];const flush=()=>{if(sub.length>1){const xs=sub.map(p=>p[0]),ys=sub.map(p=>p[1]);circ.push({x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)})}sub=[]};
@@ -1025,11 +1046,61 @@ async function pdfGeom(buf){
      else if(op==O.closePath){if(cur&&start&&(cur[0]!=start[0]||cur[1]!=start[1]))segs.push([...cur,...start]);cur=start}
      else if(op==O.rectangle){const [x,y,w,h]=[c[q],c[q+1],c[q+2],c[q+3]];q+=4;const p=[T(x,y),T(x+w,y),T(x+w,y+h),T(x,y+h)];for(let k=0;k<4;k++)segs.push([...p[k],...p[(k+1)%4]]);cur=start=p[0]}}
     flush()}}
-  const tc=await pg.getTextContent();const texts=tc.items.map(it=>({x:it.transform[4],y:it.transform[5],s:it.str})).filter(o=>o.s.trim());
-  if(!best||segs.length>best.segs.length)best={segs,texts,circ,units:0,meas:-1}}
- return best}
+  const tc=await pg.getTextContent();const L=(x,y)=>[VT[0]*x+VT[2]*y,-(VT[1]*x+VT[3]*y)];
+  const texts=tc.items.filter(it=>it.str.trim()).map(it=>{const m=it.transform,o=T(m[4],m[5]),dv=L(m[0],m[1]),uv=L(m[2],m[3]),dl=Math.hypot(...dv)||1,sz=Math.hypot(...uv)||1,du=[dv[0]/dl,dv[1]/dl],uu=[uv[0]/sz,uv[1]/sz],w=it.width||0;
+   return {x:o[0]+du[0]*w/2+uu[0]*sz*.35,y:o[1]+du[1]*w/2+uu[1]*sz*.35,s:it.str,sz,du,uu,ox:o[0],oy:o[1],w}});
+  const pd={segs,texts,circ,units:0,meas:-1,pn};pages.push(pd);if(!best||segs.length>best.segs.length)best=pd}
+ if(best)best.pages=pages;return best}
+/* naap ki line (dimension chain) aur likhe naam se wardrobe banana */
+function ftin(str){let s=String(str).replace(/[″”“]/g,'"').replace(/[′’‘`]/g,"'").replace(/''/g,'"').replace(/\s*-\s*/g,'-').trim();let m;
+ if(m=/^(\d+)'(?:-?(\d+(?:\.\d+)?)?(?:\s+(\d+)\/(\d+))?\s*"?)?$/.exec(s))return (+m[1]*12+(+m[2]||0)+(m[3]?m[3]/m[4]:0))*25.4;
+ if(m=/^(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?\s*"$/.exec(s))return (+m[1]+(m[2]?m[2]/m[3]:0))*25.4;
+ if(m=/^(\d{2,4})(?:\s*mm)?$/.exec(s))return +m[1]>=50?+m[1]:0;return 0}
+function mergeTexts(texts){const groups={};texts.forEach(o=>{if(!o.du)return;const k=Math.round(Math.atan2(o.du[1],o.du[0])/(Math.PI/2));(groups[k]=groups[k]||[]).push(Object.assign({},o,{a0:o.ox*o.du[0]+o.oy*o.du[1],pp:o.x*o.uu[0]+o.y*o.uu[1]}))});
+ const out=[];Object.values(groups).forEach(g=>{g.sort((a,b)=>a.a0-b.a0);const used=new Set();
+  g.forEach((o,i)=>{if(used.has(i))return;used.add(i);const S=o.sz;let str=o.s,end=o.a0+o.w,sm=[];const cl=[o];
+   for(let j=i+1;j<g.length;j++){if(used.has(j))continue;const q=g[j];if(Math.abs(q.pp-o.pp)>.9*S)continue;if(q.a0-end>.6*S)break;used.add(j);cl.push(q);
+    if(q.sz<.75*S){sm.push(q);if(sm.length==2){const [u,v]=sm[0].pp>sm[1].pp?sm:[sm[1],sm[0]];str+=' '+u.s.trim()+'/'+v.s.trim();sm=[]}}else{if(sm.length){str+=sm.map(z=>z.s).join('');sm=[]}str+=q.s}
+    end=Math.max(end,q.a0+q.w)}
+   if(sm.length)str+=sm.map(z=>z.s).join('');
+   const xs=cl.map(z=>z.x),ys=cl.map(z=>z.y);out.push({s:str.trim(),x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,sz:S,hz:Math.abs(o.du[0])>Math.abs(o.du[1])})})});
+ return out}
+function chainDesign(pages,tSel){let best=null;
+ const LAB=s=>{const u=s.toUpperCase();return /\bLOFT\b/.test(u)?'L':/\bDRAWER|\bDRW\b|\bDR\b/.test(u)?'D':/\bSHELF|\bSELF\b/.test(u)?'F':/\bHANG|\bROD\b/.test(u)?'R':/\bBED\b|\bOPEN\b|\bTV\b|\bSTUDY\b|KHULA/.test(u)?'O':''};
+ for(const pg of pages){const T=mergeTexts(pg.texts||[]),dims=[],labs=[];
+  T.forEach(o=>{const v=ftin(o.s);if(v)dims.push(Object.assign(o,{v}));else{const k=LAB(o.s);if(k)labs.push(Object.assign(o,{k}))}});
+  const rows=(hz)=>{const ds=dims.filter(o=>o.hz==hz),out=[];ds.sort((a,b)=>hz?a.y-b.y:a.x-b.x).forEach(o=>{const p=hz?o.y:o.x,r=out.find(r=>Math.abs(r.p-p)<o.sz*.6);if(r)r.it.push(o);else out.push({p,it:[o]})});
+   out.forEach(r=>r.it.sort((a,b)=>hz?a.x-b.x:a.y-b.y));return out};
+  const hr=rows(true),vr=rows(false);
+  const sc=r=>r.it.filter(o=>o.v>=250&&o.v<=1500).length-2*r.it.filter(o=>o.v<150).length,hv=r=>r.it.filter(o=>o.v>=75&&o.v<=2500).length;
+  const sr=hr.filter(r=>r.it.length>=2).sort((a,b)=>sc(b)-sc(a))[0],vrr=vr.filter(r=>r.it.length>=2).sort((a,b)=>hv(b)-hv(a))[0];
+  if(!sr||!vrr||sc(sr)<2||hv(vrr)<3||!labs.length)continue;
+  const bnd=(it,key)=>{const c=it.map(o=>o[key]),v=it.map(o=>o.v),b=[];for(let i=0;i+1<c.length;i++)b.push(c[i]+(c[i+1]-c[i])*v[i]/(v[i]+v[i+1]));const st=c[0]-((b[0]??c[0]+20)-c[0]),en=c[c.length-1]+(c[c.length-1]-(b[b.length-1]??c[c.length-1]-20));return [st,...b,en]};
+  const xb=bnd(sr.it,'x'),yb=bnd(vrr.it,'y'),secW=sr.it.map(o=>o.v),bandV=vrr.it.map(o=>o.v);
+  const n=secW.length,nb=bandV.length,grid=[...Array(n)].map(()=>[...Array(nb)].map(()=>[]));let used=0;
+  labs.forEach(o=>{const c=xb.findIndex((x,i)=>i<n&&o.x>=x&&o.x<xb[i+1]),b=yb.findIndex((y,i)=>i<nb&&o.y>=y&&o.y<yb[i+1]);if(c>=0&&b>=0){grid[c][b].push(o.k);used++}});
+  if(used<2)continue;
+  const has=(b,k)=>grid.some(c=>c[b].includes(k));let lb=-1;for(let b=0;b<nb;b++)if(has(b,'L')){lb=b;break}
+  let b0=0,P=0;if(bandV[0]<=200&&!grid.some(c=>c[0].length)){P=bandV[0];b0=1}
+  const top=lb>=0?lb:nb;if(top-b0<1)continue;
+  const open=grid.map(c=>c.slice(b0,top).some(a=>a.includes('O'))),empty=grid.map(c=>!c.slice(b0,top).some(a=>a.length));
+  let ch=true;while(ch){ch=false;for(let i=0;i<n;i++)if(!open[i]&&empty[i]&&(open[i-1]||open[i+1])){open[i]=true;ch=true}}
+  if(open.every(Boolean))continue;
+  const t=+tSel||18,secs=secW.map((w,i)=>{if(open[i])return {w:Math.round(w),sh:0,o:1,items:[{k:'F',h:0}]};
+   const items=[];for(let b=b0;b<top;b++){const a=grid[i][b],k=a.includes('D')?'D':a.includes('R')?'R':a.includes('F')?'F':bandV[b]>=900?'R':'F';items.push({k,h:Math.round(bandV[b])})}
+   items[items.length-1].h=0;return {w:Math.round(w),sh:w>650?2:1,items}});
+  const ci=secs.findIndex(s=>!s.o),its=secs[ci].items;let body=P+2*t;for(let b=b0;b<top;b++)body+=bandV[b];its.forEach((it,j)=>{if(j<its.length-1&&!(it.k=='D'&&its[j+1].k=='D'))body+=t});
+  const L=lb>=0?Math.round(bandV[lb]+2*t):0;let H=Math.round(body);
+  const ov=vr.flatMap(r=>r.it).filter(o=>o.v>=1500).map(o=>o.v).sort((a,b)=>b-a)[0];let hnote='';if(ov&&Math.abs(ov-(H+L))/(H+L)<.06){H=Math.round(ov-L);hnote=' Kul height '+fmtL(ov,'ft')+' drawing se.'}
+  const W=Math.round(secW.reduce((a,b)=>a+b,0)+(n+1)*t);secs[secs.length-1].w=0;
+  const score=used+n+nb;if(best&&best.score>=score)continue;
+  const nD=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='D'&&!s.o).length,0),nR=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='R'&&!s.o).length,0),no=open.filter(Boolean).length;
+  const isFt=sr.it.concat(vrr.it).some(o=>/['"]/.test(o.s));
+  best={score,r:{d:{W,H,P:Math.round(P),L,t,secs},du:isFt?'ft':'mm',msg:'Unit: '+(isFt?'feet-inch':'mm')+' (drawing ke naap se, page '+(pg.pn||1)+'). Bana: '+W+' × '+H+' mm, '+n+' section'+(no?' ('+no+' khula hissa, sirf upar Loft)':'')+', '+nD+' Drawer, '+nR+' Hanging, Skirting '+Math.round(P)+(L?', Loft '+L:'')+', ply '+t+' mm.'+hnote+' Depth '+S.D+' mm rakhi hai (front drawing mein nahin hoti), zaroorat ho toh badlo.'}}}
+ return best?best.r:null}
 async function pdfToDesign(buf,tSel,wOver){
  const G=await pdfGeom(buf);if(!G||!G.segs.length)return {err:'Is PDF mein lines nahin mili. Ye scan/photo wali PDF hai. AutoCAD se "Plot → PDF" wali (vector) PDF chahiye.'};
+ {const cr=chainDesign(G.pages||[G],tSel);if(cr)return cr}
  const m=mainPart(G);if(!m)return {err:'PDF mein wardrobe ki seedhi line nahin mili.'};
  // PDF point se mm: likhe hue naap se scale, ya aapki di hui width se
  let k=0,how='';const w=+wOver;
@@ -1048,7 +1119,7 @@ async function drawingImport(file,again){const st=$('dxfMsg');st.className='note
   if(r.err){st.textContent=r.err;st.classList.add('bad');return}
   if(again&&hist.length)S=JSON.parse(hist.pop());
   if(r.du&&r.du!=UNIT){UNIT=r.du;try{localStorage.setItem('tivanta-unit',UNIT)}catch(x){}}
-  change(()=>{['door','sn','sgl','pw','lp'].forEach(k=>delete S[k]);Object.assign(S,r.d);cur=0;sel=0});if(S.door=='S'||S.secs.some(x=>x.g)){shut=true;syncTools();paint3d()}fillInputs();st.textContent=r.msg.replace(/Bana: (\d+) × (\d+) mm/,(x,a,b)=>'Bana: '+fmtU(+a)+' × '+fmtU(+b)).replace(/(Skirting|Loft) (\d+)/g,(x,a,b)=>a+' '+fmtU(+b)).replace(/Depth (\d+) mm/,(x,a)=>'Depth '+fmtU(+a))+' Naap ab '+UL[UNIT]+' mein dikh raha hai.';toast('Drawing se wardrobe ban gaya · naap '+UL[UNIT]+' mein')}
+  change(()=>{['door','sn','sgl','pw','lp','gt','gth'].forEach(k=>delete S[k]);Object.assign(S,r.d);cur=0;sel=0});if(S.door=='S'||S.secs.some(x=>x.g)){shut=true;syncTools();paint3d()}fillInputs();st.textContent=r.msg.replace(/Bana: (\d+) × (\d+) mm/,(x,a,b)=>'Bana: '+fmtU(+a)+' × '+fmtU(+b)).replace(/(Skirting|Loft) (\d+)/g,(x,a,b)=>a+' '+fmtU(+b)).replace(/Depth (\d+) mm/,(x,a)=>'Depth '+fmtU(+a))+' Naap ab '+UL[UNIT]+' mein dikh raha hai.';toast('Drawing se wardrobe ban gaya · naap '+UL[UNIT]+' mein')}
  catch(e){st.textContent='File padhi nahin ja saki: '+e.message;st.classList.add('bad')}}
 function setUnit(u,quiet){if(!UL[u])return;UNIT=u;try{localStorage.setItem('tivanta-unit',UNIT)}catch(x){}if($('unit'))$('unit').value=UNIT;fillInputs();rebuild(false);if(!quiet)toast('Ab naap '+UL[UNIT]+' mein dikhega (andar hisaab mm mein hi rehta hai)')}
 if($('unit')){$('unit').value=UNIT;$('unit').addEventListener('change',e=>setUnit(e.target.value))}
@@ -1127,8 +1198,8 @@ function drawElev(ctx,Wp,Hp,d,m,withShut,ink){
   rect(0,d.W,0,HT,'#F6EEDF');if(d.L){ctx.fillStyle=ink;ctx.fillText('Loft '+fmtL(d.L),X((m.secX[0].x0+m.secX[0].x1)/2),Y(d.H+d.L/2))}
   m.cut.forEach(p=>{const [x0,x1,y0,y1]=p.box;if(['bot','pl','sL','sR','top','par','sh'].includes(p.kind))rect(x0,x1,y0,y1,wood);if(p.kind=='df'){rect(x0,x1,y0,y1,'#F1E3C8');ctx.fillStyle='#7a5a3a';ctx.fillRect(X((x0+x1)/2)-14,Y(y1-30),28,4)}});
   m.ps.filter(p=>p.kind=='rod').forEach(p=>{const [x0,x1,y0]=p.box;ctx.save();ctx.lineWidth=Math.max(2,Wp/260);ctx.strokeStyle='#5D6B78';ctx.beginPath();ctx.moveTo(X(x0),Y(y0));ctx.lineTo(X(x1),Y(y0));ctx.stroke();ctx.restore()});
-  d.secs.forEach((s,i)=>{const sx=m.secX[i];let y=d.P+d.t;s.items.forEach((it,j)=>{const h=it._h,cy=y+h/2;ctx.fillStyle=ink;
-    const lab=(it.a&&ACC[it.a]?ACC[it.a].n+' ':it.k=='D'?'Drawer ':it.k=='R'?'Hanging ':'')+fmtL(h);if(h*sc>fs*1.2)ctx.fillText(lab,X((sx.x0+sx.x1)/2),Y(it.k=='R'?y+h-70-h*.25:cy));
+  d.secs.forEach((s,i)=>{const sx=m.secX[i];if(s.o){rect(sx.x0,sx.x1,0,d.H-d.t,'#FFFFFF');ctx.fillStyle=ink;ctx.fillText('Khula hissa',X((sx.x0+sx.x1)/2),Y(d.H/2));return}let y=d.P+d.t;s.items.forEach((it,j)=>{const h=it._h,cy=y+h/2;ctx.fillStyle=ink;
+    const lab=(it.a&&ACC[it.a]?ACC[it.a].n+' ':it.k=='D'?'Drawer ':it.k=='R'?'Hanging ':'Shelf ')+(it.l?'LED ':'')+fmtL(h);if(h*sc>fs*1.2)ctx.fillText(lab,X((sx.x0+sx.x1)/2),Y(it.k=='R'?y+h-70-h*.25:cy));
     y+=h+((j<s.items.length-1&&!(it.k=='D'&&s.items[j+1].k=='D'))?d.t:0)})});
  }
  // dimensions
@@ -1222,12 +1293,12 @@ function openQR(p){
 
 /* ---------- side panel ---------- */
 function fillInputs(){if(VIEWER)return;S.L=S.L||0;['job','code','no','t','b'].forEach(k=>$(k).value=S[k]);['W','H','D','P','L'].forEach(k=>$(k).value=fmtL(S[k]));if($('unit'))$('unit').value=UNIT;doorUI();secPanel()}
-function doorUI(){if(VIEWER||!$('doorSeg'))return;const sl=S.door=='S';$('doorSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.door=='S')==sl));$('slN').hidden=$('slG').hidden=!sl;$('sn').value=S.sn||0;$('sgl').value=S.sgl?1:0;$('pw').value=S.pw==20?20:45;$('gd').value=S.gd||'';$('gd').placeholder=(S.pw==20?26:70)+' (apne-aap)'}
+function doorUI(){if(VIEWER||!$('doorSeg'))return;const sl=S.door=='S';$('doorSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.door=='S')==sl));$('slN').hidden=$('slG').hidden=!sl;$('sn').value=S.sn||0;$('sgl').value=S.sgl?1:0;$('pw').value=pwOf(S);$('gd').value=S.gd||'';$('gd').placeholder=(pwOf(S)==45?70:pwOf(S)==20?26:22)+' (apne-aap)';$('gty').value=S.gt||'C';$('gth').value=S.gth||5}
 function secPanel(){
  cur=Math.min(cur,S.secs.length-1);
  $('secTabs').innerHTML=S.secs.map((s,i)=>'<button data-s="'+i+'" class="'+(i==cur?'on':'')+'">Section '+(i+1)+'</button>').join('');
  const s=S.secs[cur],its=s.items;
- $('secEd').innerHTML='<h2>Section '+(cur+1)+'</h2><div class="g2"><div><label for="sw">Width (khaali = auto)</label><input id="sw" type="text" inputmode="decimal" placeholder="auto '+esc(M?fmtL(M.secX[Math.min(cur,M.secX.length-1)].w):'')+'" value="'+(s.w?esc(fmtL(s.w)):'')+'"></div>'+(S.door=='S'?'<div><label>Shutter</label><p class="note" style="margin:4px 0 0">Sliding poori wardrobe par (upar se badlo)</p></div></div>':'<div><label>Shutter</label><div class="seg">'+[0,1,2].map(n=>'<button data-sh="'+n+'" class="'+(s.sh==n?'on':'')+'">'+n+'</button>').join('')+'</div></div></div>'+(s.sh?'<div style="margin-top:6px"><label>Shutter kis cheez ka</label><div class="seg"><button data-gl="0" class="'+(s.g?'':'on')+'">Ply + laminate</button><button data-gl="1" class="'+(s.g?'on':'')+'">Glass profile</button></div></div>':''))+
+ $('secEd').innerHTML='<h2>Section '+(cur+1)+'</h2><label style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" id="sOpen" style="width:18px;height:18px;min-height:0;flex:none"'+(s.o?' checked':'')+'> Khula hissa (bed / TV ke liye: neeche kuch nahin, sirf upar Loft)</label><div class="g2"><div><label for="sw">Width (khaali = auto)</label><input id="sw" type="text" inputmode="decimal" placeholder="auto '+esc(M?fmtL(M.secX[Math.min(cur,M.secX.length-1)].w):'')+'" value="'+(s.w?esc(fmtL(s.w)):'')+'"></div>'+(S.door=='S'?'<div><label>Shutter</label><p class="note" style="margin:4px 0 0">Sliding poori wardrobe par (upar se badlo)</p></div></div>':'<div><label>Shutter</label><div class="seg">'+[0,1,2].map(n=>'<button data-sh="'+n+'" class="'+(s.sh==n?'on':'')+'">'+n+'</button>').join('')+'</div></div></div>'+(s.sh?'<div style="margin-top:6px"><label>Shutter kis cheez ka</label><div class="seg"><button data-gl="0" class="'+(s.g?'':'on')+'">Ply + laminate</button><button data-gl="1" class="'+(s.g?'on':'')+'">Glass profile</button></div></div>':''))+
  '<label style="margin-top:10px">Andar ka hissa (Upar se neeche)</label><div class="items">'+its.map((it,j)=>({it,j})).reverse().map(({it,j})=>'<div class="it"><span class="ic k-'+it.k+'">'+KN[it.k][0]+(it.l?'<sup title="Profile light">💡</sup>':'')+'</span><select data-k="'+j+'" aria-label="Kism">'+'DFR'.split('').map(k=>'<option value="'+k+'"'+(k==it.k?' selected':'')+'>'+KN[k]+'</option>').join('')+'</select>'+(Object.keys(ACC).some(a=>ACC[a].k==it.k)?'<select data-a="'+j+'" aria-label="Accessory" style="max-width:120px"><option value="">Saada</option>'+Object.keys(ACC).filter(a=>ACC[a].k==it.k).map(a=>'<option value="'+a+'"'+(it.a==a?' selected':'')+'>'+ACC[a].n+'</option>').join('')+'</select>':'')+(j==its.length-1?'<span class="auto">Baaki '+(it._h!=null?fmtL(it._h):'')+'</span>':'<input type="text" inputmode="decimal" data-h="'+j+'" value="'+esc(fmtL(it.h))+'" aria-label="Height">')+'<button data-up="'+j+'" aria-label="Upar">↑</button><button data-dn="'+j+'" aria-label="Neeche">↓</button><button data-rm="'+j+'" aria-label="Hatao">✕</button></div>').join('')+'</div>'+
  '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><label style="margin-top:12px">Accessories (button dabao, phir 3D mein khane par click karo)</label><div class="g3 accp">'+Object.keys(ACC).map(a=>'<button data-acc="'+a+'" class="'+(placing==a?'on':'')+'">'+ACC[a].n+'</button>').join('')+'</div><label style="margin-top:12px">Profile light (LED): button dabao, phir 3D mein khane par click karo</label><div class="g3 accp">'+['LH','LV','LX'].map(a=>'<button data-acc="'+a+'" class="'+(placing==a?'on':'')+'">'+['Shelf ke neeche','Dono side khadi','Light hatao'][['LH','LV','LX'].indexOf(a)]+'</button>').join('')+'</div><div class="row" style="gap:6px;align-items:center;margin-top:6px;flex-wrap:nowrap"><label for="lpS" style="margin:0">Profile</label><select id="lpS" style="flex:1">'+[10,12,16].map(v=>'<option value="'+v+'"'+(lpOf(S)==v?' selected':'')+'>'+v+' mm (groove '+LPS[v][0]+' × '+LPS[v][1]+' mm)</option>').join('')+'</select></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. 3D mein neele naap par double-click karke seedha naya naap likho (jaise AutoCAD mein). Hanger rod ko mouse se upar-neeche khiskao, aur kisi khane par double-click karke rod lagao ya hatao. Accessories mein se koi chuno aur 3D mein khane par click karo. Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
 }
@@ -1251,10 +1322,13 @@ function refreshAuto(){const a=document.querySelector('#secEd .auto');const its=
 const LIM={W:[300,6000],H:[300,3000],D:[250,900],P:[0,300],L:[0,1200]};
 $('panel').addEventListener('change',e=>{const el=e.target;
  if(LIM[el.id]){clearTimeout(lenT);applyLen(el);return}
+ if(el.id=='sOpen'){change(()=>{const q=S.secs[cur];if(el.checked){q.o=1;q.sh=0;q.items=[{k:'F',h:0}];delete q.g}else{delete q.o;q.sh=1}});return}
  if(el.id=='sn'){change(()=>{S.sn=+el.value||0});return}
  if(el.id=='sgl'){change(()=>{S.sgl=+el.value?1:0});return}
  if(el.id=='gd'){const v=parseInt(el.value,10);change(()=>{if(v>0)S.gd=clamp(v,1,200);else delete S.gd});doorUI();return}
- if(el.id=='pw'){change(()=>{S.pw=+el.value==20?20:45});return}
+ if(el.id=='pw'){change(()=>{const v=+el.value;if(v==20||v==18)S.pw=v;else delete S.pw});doorUI();return}
+ if(el.id=='gty'){change(()=>{if(el.value=='C')delete S.gt;else S.gt=el.value},false,false);return}
+ if(el.id=='gth'){change(()=>{const v=+el.value;if(v==5)delete S.gth;else S.gth=v},false,false);return}
  if(el.id=='sw'){const raw=el.value.trim(),v=raw===''||raw=='0'||/^auto$/i.test(raw)?0:Math.round(parseL(raw));if(isNaN(v)){toast('Naap samajh nahin aaya.');secPanel();return}change(()=>{S.secs[cur].w=v?clamp(v,150,3000):0},false);return}
  if(el.dataset.h){const v=Math.round(parseL(el.value));if(isNaN(v)||v<60){toast('Sahi height likho (kam se kam 60 mm).');secPanel();return}change(()=>{S.secs[cur].items[+el.dataset.h].h=clamp(v,60,3000)},false);return}
  if(el.id=='t'||el.id=='b')change(()=>S[el.id]=+el.value,false,false);
@@ -1291,9 +1365,9 @@ addEventListener('keydown',e=>{if(!VIEWER&&(e.ctrlKey||e.metaKey)&&e.key=='z'&&!
 $('share').onclick=()=>openQR(null);
 
 /* ---------- tools & tabs ---------- */
-function syncTools(){$('tDr').classList.toggle('on',dAll);$('tSh').classList.toggle('on',shut);$('tEx').classList.toggle('on',expl);$('tRot').classList.toggle('on',rot);$('tNp').classList.toggle('on',naap);$('tGl').classList.toggle('on',glass);$('tCl').classList.toggle('on',cloth)}
+function syncTools(){$('tDr').classList.toggle('on',dAll);$('tSh').classList.toggle('on',shut);$('tEx').classList.toggle('on',expl);$('tRot').classList.toggle('on',rot);$('tNp').classList.toggle('on',naap);$('tNm').classList.toggle('on',nm);$('tGl').classList.toggle('on',glass);$('tCl').classList.toggle('on',cloth)}
 $('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id=='play')playBuild();if(b.id=='tSh'){shut=!shut;paint3d()}if(b.id=='tEx')expl=!expl;if(b.id=='tRot')rot=!rot;if(b.id=='tDr')dAll=!dAll;if(b.id=='tNp')naap=!naap;if(b.id=='tGl'){glass=!glass;paint3d()}if(b.id=='tCl'){cloth=!cloth;paint3d()}
+ if(b.id=='play')playBuild();if(b.id=='tSh'){shut=!shut;paint3d()}if(b.id=='tEx')expl=!expl;if(b.id=='tRot')rot=!rot;if(b.id=='tDr')dAll=!dAll;if(b.id=='tNp')naap=!naap;if(b.id=='tNm'){nm=!nm;try{localStorage.setItem('tivanta-nm',nm?'1':'0')}catch(e){}}if(b.id=='tGl'){glass=!glass;paint3d()}if(b.id=='tCl'){cloth=!cloth;paint3d()}
  if(b.id=='tFront'&&R3){R3.orb.th=0;R3.orb.ph=.05;R3.orb.rad=2.6}syncTools()});
 $('view').addEventListener('click',e=>{if(e.target.id=='pkX')select(0);if(e.target.id=='pkOk')pickApply();if(e.target.dataset&&e.target.dataset.in)pickApply(Math.round(+e.target.dataset.in*25.4));if(e.target.id=='pkAdd')pickAddDrw(false);if(e.target.id=='pkDel')pickAddDrw(true);if(e.target.id=='pkQ')openQR(M.cut.find(p=>p.i==sel))});
 const TABS=VIEWER?[['boq','Material (BOQ)'],['cut','Cutting list'],['sheet','Sheet ka naksha'],['draw','Drawing'],['qr','QR list'],['hw','Hardware aur kram']]:[['send','Factory ko bhejo'],['draw','Drawing'],['boq','Material (BOQ)'],['cut','Cutting list'],['sheet','Sheet ka naksha'],['qr','QR sticker'],['hw','Hardware aur kram'],['idea','Aage ke idea']];
@@ -1437,9 +1511,9 @@ function slipData(){const B=boq(M,S,NEST,HW),z=sheetOf(S),by={};NEST.sheets.forE
  const sec=[['Board (sheet)',Object.keys(by).sort((a,b)=>b-a).map(T=>[B.mat+' '+T+' mm',szName(z),by[T]+' sheet'])],
   ['Laminate / Mica',B.lam.map(r=>[r[0],'8×4 ft (2440 × 1220 mm)',r[1]])],
   ['Edge band',HW.rows.filter(r=>/^Edge band/.test(r[0])).map(r=>[r[0],'',r[1]])]];
- if(B.gp.length)sec.push(['Glass profile shutter',B.gp.map(r=>[r[0],'',r[1]])]);
+ if(B.gp.length)sec.push(['Glass profile shutter',B.gp.map(r=>[r[0],r[3]=='—'?'':r[3],r[1]])]);
  const isL=r=>/LED|Door sensor/.test(r[0]);if(HW.rows.some(isL))sec.push(['Profile light (LED)',HW.rows.filter(isL).map(r=>[r[0],/^Aluminium LED/.test(r[0])?M.leds.map(l=>l.len).join(', ')+' mm':'',r[1]])]);
- sec.push(['Hardware',HW.rows.filter(r=>!/^Edge band/.test(r[0])&&!isL(r)).map(r=>[r[0],'',r[1]])]);
+ sec.push(['Hardware',B.hw.filter(r=>!/^Edge band/.test(r[0])&&!isL(r)).map(r=>[r[0],'',r[1]])]);
  return {sec:sec.filter(x=>x[1].length),w:B.w}}
 async function orderPDF(){
  await loadJsPDF();await document.fonts.load('800 40px Mukta');await document.fonts.load('400 20px Mukta');
@@ -1473,7 +1547,7 @@ function renderMP(){const box=$('mpv');if(!box||!M||!MPON)return;const z=sheetOf
  +'<div class="mpg"><div class="mpc"><h3>1. Board ka size chuno</h3><div class="seg" id="mpSz">'+SZ.map(q=>'<button data-z="'+q[0]+'"'+(!cus&&std&&std[0]==q[0]?' class="on"':'')+'>'+q[3]+' ft<small>'+q[1]+' × '+q[2]+'</small></button>').join('')+'<button data-z="c"'+(cus?' class="on"':'')+'>Apna size<small>'+(std?'mm / inch / ft':z[0]+' × '+z[1])+'</small></button></div>'
  +'<div class="row" id="mpCus" style="margin-top:8px;gap:6px;align-items:center"'+(cus?'':' hidden')+'><label for="mpL">Length</label><input id="mpL" style="width:90px" inputmode="decimal" value="'+esc(fmtL(z[0]))+'"> × <label for="mpWd">Width</label><input id="mpWd" style="width:90px" inputmode="decimal" value="'+esc(fmtL(z[1]))+'"><button id="mpCA">Lagao ✓</button></div><p class="note" id="mpMsg" aria-live="polite"></p>'
  +'<h3 style="margin-top:12px">2. Board ka material</h3><div class="seg" id="mpMat">'+Object.keys(MATS).map(k=>'<button data-m="'+k+'"'+((S.mat||'P')==k?' class="on"':'')+'>'+MATS[k]+'</button>').join('')+'</div>'
- +'<label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input id="mpGr" type="checkbox"'+(S.gr?' checked':'')+'> Grain lock (woodgrain laminate: Shutter, Side, Drawer front ghumenge nahin)</label></div>'
+ +(M.prof.length?'<h3 style="margin-top:12px">3. Glass profile shutter</h3><div class="g3"><label>Profile<select id="mpPw">'+[45,20,18].map(v=>'<option value="'+v+'"'+(pwOf(S)==v?' selected':'')+'>'+v+' mm</option>').join('')+'</select></label><label>Glass<select id="mpGt">'+Object.keys(GLT).map(k=>'<option value="'+k+'"'+((S.gt||'C')==k?' selected':'')+'>'+GLT[k]+'</option>').join('')+'</select></label><label>Thickness<select id="mpGth">'+GTH.map(v=>'<option value="'+v+'"'+((S.gth||5)==v?' selected':'')+'>'+v+' mm</option>').join('')+'</select></label></div>':'')+'<label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input id="mpGr" type="checkbox"'+(S.gr?' checked':'')+'> Grain lock (woodgrain laminate: Shutter, Side, Drawer front ghumenge nahin)</label></div>'
  +'<div class="mpc"><h3>Kaunsa size behtar?</h3><p class="note" style="margin:0 0 6px">Har size par poora cutting naksha bana kar dekha.</p><table class="mpt"><thead><tr><th>Size</th><th>Sheet</th><th>Barbaadi</th><th></th></tr></thead><tbody>'
  +rows.map(o=>{const on=o.z[0]==z[0]&&o.z[1]==z[1];return '<tr'+(on?' class="on"':'')+'><td>'+szName(o.z)+'</td><td>'+(o.r.over.length?'Kuch piece bade hain':sheetCount(o.r))+'</td><td>'+(o.r.over.length?'-':Math.round(o.r.waste*100)+'%'+(o.r.waste==bw?'<span class="bdg">Sabse kam barbaadi</span>':''))+'</td><td>'+(on?'✓ Chuna hua':o.r.over.length?'':'<button data-pz="'+o.z[0]+'x'+o.z[1]+'">Chuno</button>')+'</td></tr>'}).join('')+'</tbody></table></div></div>'
  +'<div class="mpc"><h3>Order slip</h3><table class="mpt"><thead><tr><th>Saamaan</th><th>Size</th><th>Ginti</th></tr></thead><tbody>'+D.sec.map(([t,rs])=>'<tr><th colspan="3" class="sec">'+t+'</th></tr>'+rs.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td class="q">'+esc(r[2])+'</td></tr>').join('')).join('')+'</tbody></table><p class="note">Board ki ginti cutting naksha se pakki hai. Laminate mein '+D.w+'% barbaadi joda hai.</p></div>'
@@ -1485,6 +1559,7 @@ function renderMP(){const box=$('mpv');if(!box||!M||!MPON)return;const z=sheetOf
  const ap=()=>{const a=parseL($('mpL').value),c=parseL($('mpWd').value);if(!(a>0&&c>0)){$('mpMsg').textContent='Length aur Width sahi likho.';return}const L=Math.round(Math.max(a,c)),W=Math.round(Math.min(a,c));if(L<600||L>3660||W<300||W>1830){$('mpMsg').textContent='Sheet '+fmtU(600)+' se '+fmtU(3660)+' lambi aur '+fmtU(300)+' se '+fmtU(1830)+' chaudi rakho.';return}box.dataset.cus='1';pick([L,W])};
  $('mpCA').onclick=ap;['mpL','mpWd'].forEach(id=>$(id).onkeydown=e=>{if(e.key=='Enter')ap()});
  box.querySelectorAll('#mpMat button').forEach(b=>b.onclick=()=>change(()=>{S.mat=b.dataset.m},false,false));
+ if($('mpPw')){$('mpPw').onchange=e=>change(()=>{const v=+e.target.value;if(v==20||v==18)S.pw=v;else delete S.pw},false,false);$('mpGt').onchange=e=>change(()=>{if(e.target.value=='C')delete S.gt;else S.gt=e.target.value},false,false);$('mpGth').onchange=e=>change(()=>{const v=+e.target.value;if(v==5)delete S.gth;else S.gth=v},false,false)}
  $('mpGr').onchange=e=>change(()=>{if(e.target.checked)S.gr=1;else delete S.gr},false,false);
  $('mpSlip').onclick=e=>saveFile(fname('material-order.pdf'),orderPDF,e.currentTarget);$('mpPlan').onclick=e=>saveFile(fname('cutting-plan.pdf'),planPDF,e.currentTarget)}
 if(!VIEWER&&$('pMP')){$('pMP').onclick=()=>setMP(true);$('pW').onclick=()=>setMP(false)}
