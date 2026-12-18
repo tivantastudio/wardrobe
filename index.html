@@ -51,7 +51,7 @@ header.top button{background:#F3F1ED;color:#1B1A18;box-shadow:inset 0 0 0 1px #D
 #tools button.on{background:var(--te)}#tools button.pri{background:var(--or);color:#fff}
 #cap{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--or);color:#fff;font-weight:800;padding:4px 14px;border-radius:99px;font-size:17px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
 #cap.show{opacity:1}
-#lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}#lbls div{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);color:#3d2f22;border:1px solid #C9AE84;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;white-space:nowrap}#lbls div.hv{background:var(--or);color:#fff;border-color:var(--or);font-size:14px;z-index:2}
+#lbls,#dims{position:absolute;inset:0;pointer-events:none;overflow:hidden}#dims svg{position:absolute;inset:0;width:100%;height:100%}#dims path{stroke:#2B6CB0;stroke-width:1.2;fill:none}#dims div{position:absolute;transform:translate(-50%,-50%);color:#1F4E85;font-size:12px;font-weight:700;background:rgba(255,255,255,.82);padding:0 3px;border-radius:3px;white-space:nowrap;pointer-events:auto;cursor:default;user-select:none}#dims div.e{cursor:text}#dims div.e:hover{outline:1px dashed #2B6CB0}#dims input{width:70px;font-size:13px;font-weight:700;min-height:0;padding:1px 4px;border:2px solid var(--or);border-radius:4px}#dims .bad{color:#B3261E}#lbls div{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);color:#3d2f22;border:1px solid #C9AE84;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;white-space:nowrap}#lbls div.hv{background:var(--or);color:#fff;border-color:var(--or);font-size:14px;z-index:2}
 #pick{position:absolute;right:12px;top:12px;width:min(300px,calc(100% - 24px));background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);display:none}
 #pick.show{display:block}
 #pick .c{font-size:30px;font-weight:800;color:var(--or);line-height:1}
@@ -130,7 +130,7 @@ body.scan #scanbox{display:block;padding:14px 16px 28px;background:var(--card)}
 <aside id="panel" hidden><select id="preset"></select></aside>
 <section id="stage">
  <div id="view"><canvas id="cv" aria-label="Wardrobe ka 3D model, ghumane ke liye kheencho"></canvas>
-  <div id="cap"></div><div id="lbls"></div><div id="emptyMsg">Office se mila link kholo, ya piece ka QR scan karo.</div>
+  <div id="cap"></div><div id="dims"><svg><path/></svg></div><div id="lbls"></div><div id="emptyMsg">Office se mila link kholo, ya piece ka QR scan karo.</div>
   <div id="pick"></div>
   <div id="tools"><button id="play" class="pri">▶ Banta dikhao</button><button id="tSh">Shutter</button><button id="tEx">Kholkar dekho</button><button id="tRot">Ghumao</button><button id="tDr">Drawer kholo</button><button id="tFront">Saamne se</button><button id="tNp">Naap</button><button id="tGl">Shisha</button><button id="tCl">Kapde</button></div>
  </div>
@@ -185,7 +185,7 @@ const IDEAS=[
 /* ---------- design state ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S={job:'Namoona job',code:'TIV01',no:1,...clone(PRESETS[0].d)};
-let cur=0, sel=0, tab=VIEWER?'cut':'send', shut=false, expl=false, rot=false, dAll=false, openId=null, osc=false, naap=false, glass=false, hov=null, cloth=true;
+let cur=0, sel=0, tab=VIEWER?'cut':'send', shut=false, expl=false, rot=false, dAll=false, openId=null, osc=false, naap=!VIEWER, glass=false, hov=null, cloth=true;
 const selDrw=()=>{const p=M&&M.cut.find(q=>q.i==sel);return p&&p.drw||null};
 const hist=[];
 
@@ -359,6 +359,7 @@ function scene3d(m,d,animNew){
  });
  if(!R3.hl){R3.hl=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xE8772E,transparent:true,opacity:.3,depthWrite:false,depthTest:false}));R3.hl.renderOrder=9;R3.hl.visible=false;g.add(R3.hl)}hov=null;
  R3.cb=m.cells.map(c=>{const [a,b2,c0,c1,e0,e1]=c.box;return new THREE.Box3(new THREE.Vector3(a-d.W/2,c0,e0-d.D/2).multiplyScalar(.001),new THREE.Vector3(b2-d.W/2,c1,e1-d.D/2).multiplyScalar(.001))});
+ buildDims(m,d);
  $('lbls').innerHTML=m.cells.map((c,q)=>'<div data-c="'+q+'" hidden>'+c.w+' × '+c.h+'</div>').join('');
  R3.keys=now;R3.fit=Math.max(d.W,(d.H+(d.L||0))*1.1)/1000;
  paint3d();
@@ -440,12 +441,59 @@ function loop(now){
   $('cap').textContent=now>pl.end-400?'Taiyaar ✓':'Ban raha hai: '+(m.userData.p.hw?'Hanging rod':m.userData.p.name);$('cap').classList.add('show');
   if(now>pl.end){$('cap').classList.remove('show');if(pl.restore){shut=false;paint3d()}R3.play=null;syncTools()}}
  if(R3.hl&&(R3.ex>.05||R3.play))R3.hl.visible=false;
- const L=$('lbls');if(L.children.length&&M){const showAll=naap&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan'),vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3();
+ const L=$('lbls');if(L.children.length&&M){const showAll=false&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan'),vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3();
   for(let q=0;q<L.children.length;q++){const el=L.children[q],c=M.cells[q],isH=q===hov&&R3.hl.visible;if(!c||!(showAll||isH)){if(!el.hidden)el.hidden=true;continue}
    const [a,b2,c0,c1]=c.box;v.set(((a+b2)/2-S.W/2)*.001,(c0+c1)/2*.001,(S.D/2)*.001).project(cam);el.hidden=false;el.style.left=((v.x+1)/2*vw)+'px';el.style.top=((1-v.y)/2*vh)+'px';
    const tx=isH?(c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Khana')+' · '+c.w+' × '+c.h+' mm · gehraai '+c.d:c.w+' × '+c.h;if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
+ drawDims(cam);
  r.render(sc,cam);
 }
+
+/* ---------- AutoCAD jaisa naap (3D overlay) ---------- */
+let DIMS=[];
+function buildDims(m,d){
+ const {W,H,P,t}=d,L=d.L||0,z=d.D+2,out=[],TOP=H+L;
+ const dm=(a,b,ea,eb,txt,ed)=>out.push({a,b,ea,eb,txt:String(Math.round(txt)),ed});
+ d.secs.forEach((s,i)=>{const sx=m.secX[i],xd=sx.x0+Math.min(70,sx.w*.22);let y=P+t;
+  s.items.forEach((it,j)=>{const h=it._h,nx=s.items[j+1],gap=(j<s.items.length-1&&!(it.k=='D'&&nx.k=='D'))?t:0;
+   dm([xd,y,z],[xd,y+h,z],[sx.x0+4,y,z],[sx.x0+4,y+h,z],h,{t:'it',i,j});y+=h+gap});
+  dm([sx.x0,TOP+90,z],[sx.x1,TOP+90,z],[sx.x0,TOP,z],[sx.x1,TOP,z],sx.w,d.secs.length>1?{t:'sw',i}:null)});
+ dm([0,TOP+230,z],[W,TOP+230,z],[0,TOP,z],[W,TOP,z],W,{t:'W'});
+ dm([-120,0,z],[-120,H,z],[0,0,z],[0,H,z],H,{t:'H'});
+ if(L)dm([W+120,H,z],[W+120,H+L,z],[W,H,z],[W,H+L,z],L,{t:'L'});
+ if(P)dm([W+120,0,z],[W+120,P,z],[W,0,z],[W,P,z],P,{t:'P'});
+ DIMS=out;
+ $('dims').querySelectorAll('div').forEach(x=>x.remove());
+ out.forEach((o,q)=>{const el=document.createElement('div');el.dataset.q=q;el.textContent=o.txt;if(o.ed&&!VIEWER){el.className='e';el.title='Double-click karke naap badlo'}$('dims').appendChild(el)});
+}
+function drawDims(cam){
+ const box=$('dims'),on=naap&&M&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan');box.hidden=!on;if(!on)return;
+ const vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3(),P=p=>{v.set((p[0]-S.W/2)*.001,p[1]*.001,(p[2]-S.D/2)*.001).project(cam);return [(v.x+1)/2*vw,(1-v.y)/2*vh]};
+ let d='';const f=n=>n.toFixed(1),seg=(a,b)=>{d+='M'+f(a[0])+' '+f(a[1])+'L'+f(b[0])+' '+f(b[1])};
+ const els=box.querySelectorAll('div');
+ DIMS.forEach((o,q)=>{const a=P(o.a),b=P(o.b),ea=P(o.ea),eb=P(o.eb);seg(a,b);
+  const ext=(e,p)=>{const dx=p[0]-e[0],dy=p[1]-e[1],l=Math.hypot(dx,dy)||1;seg([e[0]+dx/l*3,e[1]+dy/l*3],[p[0]+dx/l*6,p[1]+dy/l*6])};ext(ea,a);ext(eb,b);
+  const tk=p=>seg([p[0]-4,p[1]+4],[p[0]+4,p[1]-4]);tk(a);tk(b);
+  const el=els[q];if(el){el.style.left=f((a[0]+b[0])/2)+'px';el.style.top=f((a[1]+b[1])/2)+'px'}});
+ box.firstChild.firstChild.setAttribute('d',d);
+}
+function dimApply(o,v){const er=m=>{toast(m);return false};
+ if(isNaN(v))return er('Sahi number likho.');const e=o.ed;
+ if(e.t=='W'||e.t=='H'||e.t=='L'||e.t=='P'){const lim={W:[300,6000],H:[300,3000],L:[0,1200],P:[0,300]}[e.t];if(v<lim[0]||v>lim[1])return er('Ye naap '+lim[0]+' se '+lim[1]+' mm ke beech rakho.');change(()=>{S[e.t]=v},false);fillInputs();return true}
+ if(e.t=='sw'){const ss=S.secs,i=e.i,k=i<ss.length-1?i+1:i-1,tot=M.secX[i].w+M.secX[k].w;if(v<250||tot-v<250)return er('Ye section '+250+' se '+Math.floor(tot-250)+' mm ke beech hi ho sakta hai.');
+  change(()=>{const a=ss[i],b=ss[k],out=ss.filter((s,q)=>q!=i&&q!=k&&!s.w).length,w2=Math.round(tot-v);if(out||(a.w&&b.w)){a.w=v;b.w=w2}else if(!b.w)a.w=v;else{a.w=0;b.w=w2}cur=i},false);return true}
+ if(e.t=='it'){const its=S.secs[e.i].items,n=its.length-1,mn=k=>its[k].k=='D'?120:100,j=e.j,dl=v-its[j]._h;
+  if(v<mn(j))return er('Kam se kam '+mn(j)+' mm rakho.');
+  if(j==n){if(n==0)return er('Ye khana poori oonchai leta hai. Bahar ki oonchai badlo.');const pv=its[n-1]._h-dl;if(pv<mn(n-1))return er('Neeche jagah nahin bachi, sabse zyada '+(its[j]._h+its[n-1]._h-mn(n-1))+' mm ho sakta hai.');change(()=>{its[n-1].h=pv;cur=e.i},false);return true}
+  const nx=its[j+1]._h-dl;if(nx<mn(j+1))return er('Upar jagah nahin bachi, sabse zyada '+(its[j]._h+its[j+1]._h-mn(j+1))+' mm ho sakta hai.');
+  change(()=>{its[j].h=v;if(j+1!=n)its[j+1].h=nx;cur=e.i},false);return true}
+}
+function toast(m){const c=$('cap');c.textContent=m;c.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>c.classList.remove('show'),2600)}
+$('dims').addEventListener('dblclick',e=>{const el=e.target.closest('div.e');if(!el||VIEWER||el.querySelector('input'))return;e.preventDefault();const o=DIMS[+el.dataset.q];if(!o)return;
+ const old=o.txt;el.innerHTML='<input type="number" step="10" value="'+old+'" aria-label="Naya naap">';const inp=el.firstChild;inp.focus();inp.select();let done=false;
+ const end=ok=>{if(done)return;done=true;if(ok&&+inp.value!=+old){if(dimApply(o,parseInt(inp.value,10)))return}el.textContent=old};
+ inp.addEventListener('keydown',k=>{if(k.key=='Enter')end(true);if(k.key=='Escape')end(false)});inp.addEventListener('blur',()=>end(true))});
+$('dims').addEventListener('pointerdown',e=>e.stopPropagation());
 
 /* ---------- 2D drawing on canvas (screen + PDF) ---------- */
 function drawElev(ctx,Wp,Hp,d,m,withShut,ink){
@@ -517,8 +565,8 @@ function renderTab(){
 }
 function showPick(){
  const p=M.cut.find(q=>q.i==sel);if(!p)return;
- $('pick').innerHTML='<button class="x" id="pkX" aria-label="Band">✕</button><div class="c">'+p.code+'</div><p style="font-weight:800;font-size:18px">'+esc(p.name)+'</p><p>'+p.L+' × '+p.W+' × '+p.T+' mm · patti: '+EDGE[p.edge]+'</p><p>'+esc(p.where)+'</p><p>Step '+(p.step+1)+': '+STEPS[p.step]+'</p><div class="row"><button class="pri" id="pkQ">QR dekho</button></div>'+pickEd(p);
- $('pick').classList.add('show');const pi=$('pkV');if(pi&&!VIEWER)pi.addEventListener('keydown',e=>{if(e.key=='Enter')pickApply()});
+ $('pick').innerHTML='<button class="x" id="pkX" aria-label="Band">✕</button><div class="c">'+p.code+'</div><p style="font-weight:800;font-size:18px">'+esc(p.name)+'</p><p>'+p.L+' × '+p.W+' × '+p.T+' mm · patti: '+EDGE[p.edge]+'</p><p>'+esc(p.where)+'</p><p>Step '+(p.step+1)+': '+STEPS[p.step]+'</p><div class="row"><button class="pri" id="pkQ">QR dekho</button></div>';
+ $('pick').classList.add('show');
 }
 const INCH=[6,8,9,10];
 function pickInfo(p){let m;
@@ -558,7 +606,7 @@ function secPanel(){
  const s=S.secs[cur],its=s.items;
  $('secEd').innerHTML='<h2>Section '+(cur+1)+'</h2><div class="g2"><div><label for="sw">Chaudai (0 = auto)</label><input id="sw" type="number" step="10" value="'+s.w+'"></div><div><label>Shutter</label><div class="seg">'+[0,1,2].map(n=>'<button data-sh="'+n+'" class="'+(s.sh==n?'on':'')+'">'+n+'</button>').join('')+'</div></div></div>'+
  '<label style="margin-top:10px">Andar ka hissa (Upar se neeche)</label><div class="items">'+its.map((it,j)=>({it,j})).reverse().map(({it,j})=>'<div class="it"><span class="ic k-'+it.k+'">'+KN[it.k][0]+'</span><select data-k="'+j+'" aria-label="Kism">'+'DFR'.split('').map(k=>'<option value="'+k+'"'+(k==it.k?' selected':'')+'>'+KN[k]+'</option>').join('')+'</select>'+(j==its.length-1?'<span class="auto">Baaki '+(it._h??'')+'</span>':'<input type="number" step="10" data-h="'+j+'" value="'+it.h+'" aria-label="Oonchai">')+'<button data-up="'+j+'" aria-label="Upar">↑</button><button data-dn="'+j+'" aria-label="Neeche">↓</button><button data-rm="'+j+'" aria-label="Hatao">✕</button></div>').join('')+'</div>'+
- '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. Shelf, drawer ya loft par click karke seedha naap likh sakte ho. Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
+ '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. 3D mein neele naap par double-click karke seedha naya naap likho (jaise AutoCAD mein). Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
 }
 function newId(){const d=new Date(),ds=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),k='tivanta-seq-'+ds;let n;try{n=+(localStorage.getItem(k)||0)+1;localStorage.setItem(k,n)}catch(e){n=10+Math.floor(Math.random()*89)}return 'T'+ds+String(n).padStart(2,'0')}
 function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
