@@ -152,7 +152,7 @@ body.scan #scanbox{display:block;padding:14px 16px 28px;background:var(--card)}
  <div class="tabbar" id="tabbar"></div>
  <div class="tp" id="tp-send"><h3>Factory ko bhejo</h3><p class="note">Ye ek link ya workshop PDF factory ko bhejo. Usmein poore design ka QR bhi hai.</p><div class="send"><div id="sendQR"></div><div><div class="jid" id="sendId"></div><p id="sendInfo" style="margin:2px 0 10px"></p><div class="bar"><button class="pri" id="sCopy">Link copy karo</button><a class="btn" id="sWa" target="_blank" rel="noopener">WhatsApp par bhejo</a><button id="sWork">Workshop PDF</button><button id="sStk">Sticker PDF</button></div><p class="note" id="sNote"></p><ol class="howto"><li><b>Workshop PDF</b> Print karo: drawing, cutting list, sheet ka naksha.</li><li><b>Sticker PDF</b> A4 sticker sheet (14 sticker, 99 × 38 mm) par print karo.</li><li>Piece katte hi uska sticker andar wali taraf chipkao. Har piece ka QR alag hai.</li><li>Phone ke camera se scan karo: wahi piece 3D mein naarangi dikhega, saath mein size aur kahan lagega.</li></ol></div></div></div>
  <div class="tp" id="tp-draw"><h3>Drawing</h3><p class="note">Andar ka batwara aur shutter ke saath saamne ka naksha. Saare naap mm mein.</p><div class="elev"><canvas id="cIn" height="560"></canvas><canvas id="cSh" height="560"></canvas></div><div class="bar"><button class="pri" id="dlWork">Workshop PDF download</button><button id="dlCsv">Cutting list CSV</button></div><p class="note" id="dlNote"></p></div>
- <div class="tp" id="tp-cut"><h3>Cutting list</h3><p class="note">Kisi line par click karo to wo piece 3D mein naarangi dikhega. Lambai = reshe (grain) ki taraf.</p><div class="scroll"><table class="stack" id="cutT"></table></div></div>
+ <div class="tp" id="tp-cut"><h3>Cutting list</h3><p class="note">Kisi line par click karo to wo piece 3D mein naarangi dikhega. Lambai = reshe (grain) ki taraf.</p><div class="scroll"><table class="stack" id="cutT"></table></div><div id="profBox"></div></div>
  <div class="tp" id="tp-sheet"><h3>Sheet ka naksha</h3><p class="note">8×4 (2440 × 1220) sheet par kaun sa piece kahan se katega. Aari ki katai 4 mm maani hai. Dhaaridaar hissa = bacha tukda, us par Bin likha hai.</p><div class="sheets" id="sheets"></div></div>
  <div class="tp" id="tp-qr"><h3>QR sticker</h3><p class="note">A4 sheet par 14 sticker (99 × 38 mm). Kisi sticker par click karo to bada QR khulega, phone se scan karke jaanch lo.</p><div class="bar"><button class="pri" id="dlStk">Sticker PDF download</button></div><div class="stk" id="stk"></div></div>
  <div class="tp" id="tp-boq"><h3>Material ka hisaab (BOQ)</h3><div id="boqCtl" class="row" style="gap:12px;margin-bottom:10px"></div><div class="scroll"><table id="boqT"></table></div><p class="note">Board ki ginti cutting naksha se hai. Laminate ki ginti satah ke kshetrafal (area) se, upar likhi barbaadi jod kar. Har sheet 8×4 (2440 × 1220 mm).</p></div><div class="tp" id="tp-hw"><h3>Hardware</h3><p class="note">Hinge aur channel ki ginti aam niyam se: shutter ki oonchai ke hisaab se 2 se 5 hinge, har drawer par 1 jodi telescopic channel.</p><div class="scroll"><table id="hwT"></table></div><h3 style="margin-top:18px">Jodne ka kram</h3><ol id="order"></ol></div>
@@ -172,7 +172,30 @@ const LOGO=document.getElementById('logo').src;let LOGOIMG=null;const logoImg=()
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const KN={D:'Drawer',F:'Khana',R:'Hanging'};
+/* ---------- unit: andar sab mm, dikhana mm / inch / feet-inch ---------- */
+let UNIT=(()=>{try{return localStorage.getItem('tivanta-unit')||'mm'}catch(e){return 'mm'}})();
+const UL={mm:'mm',in:'inch',ft:'feet-inch'};
+const frac=v=>{const n=Math.round(v*8)/8,w=Math.floor(n+1e-9),f=Math.round((n-w)*8);const F=['','⅛','¼','⅜','½','⅝','¾','⅞'][f];return (w||!F?String(w):'')+F};
+function fmtL(mm,u=UNIT){mm=+mm||0;if(u=='in')return frac(mm/25.4)+'"';if(u=='ft'){const ti=Math.round(mm/25.4*8)/8,neg=ti<0,a=Math.abs(ti),ft=Math.floor(a/12+1e-9),i=a-ft*12;return (neg?'-':'')+(ft?ft+"' ":'')+frac(i)+'"'}return String(Math.round(mm))}
+const fmtU=(mm,u=UNIT)=>u=='mm'?Math.round(mm)+' mm':fmtL(mm,u);
+function parseL(str,u=UNIT){let s=String(str??'').trim().toLowerCase().replace(/[″”]|''/g,'"').replace(/[′’`]/g,"'").replace(/⅛/g,' 1/8').replace(/¼/g,' 1/4').replace(/⅜/g,' 3/8').replace(/½/g,' 1/2').replace(/⅝/g,' 5/8').replace(/¾/g,' 3/4').replace(/⅞/g,' 7/8').replace(/,/g,'');
+ if(!s)return NaN;const N='[\\d.]+(?:\\s+\\d+\\/\\d+)?|\\d+\\/\\d+';
+ const num=x=>{x=(x||'').trim();if(!x)return 0;let t=0;for(const p of x.split(/\s+/)){const m=/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(p);const v=m?(+m[1])/(+m[2]):parseFloat(p);if(isNaN(v))return NaN;t+=v}return t};
+ let m;
+ if((m=new RegExp('^('+N+')\\s*mm$').exec(s)))return num(m[1]);
+ if((m=new RegExp('^('+N+')\\s*cm$').exec(s)))return num(m[1])*10;
+ if((m=new RegExp('^('+N+')\\s*(?:m|mtr|meter|metre)$').exec(s)))return num(m[1])*1000;
+ if((m=new RegExp('^('+N+')\\s*(?:\'|ft|feet|foot)\\s*-?\\s*(?:('+N+')\\s*(?:"|in|inch|inches)?)?$').exec(s)))return (num(m[1])*12+num(m[2]))*25.4;
+ if((m=new RegExp('^('+N+')\\s*(?:"|in|inch|inches)$').exec(s)))return num(m[1])*25.4;
+ if(u=='ft'&&(m=/^(\d+)\s*[- ]\s*(\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\d+\/\d+)$/.exec(s)))return (+m[1]*12+num(m[2]))*25.4;
+ if(new RegExp('^('+N+')$').test(s)){const v=num(s);if(isNaN(v))return NaN;if(u=='in')return v*25.4;if(u=='ft')return v<=20?v*304.8:v<=250?v*25.4:v;return v}
+ return NaN}
+const ACC={W:{n:'Watch drawer',k:'D',h:120,hw:'Watch drawer insert (velvet tray + glass)'},B:{n:'Bangle drawer',k:'D',h:150,hw:'Bangle drawer insert (rod tray)'},
+ T:{n:'Trouser rack',k:'F',h:650,hw:'Trouser rack (pull-out, soft close)'},S:{n:'Shoe rack',k:'F',h:550,hw:'Shoe rack (pull-out)'},L:{n:'Locker',k:'F',h:350,hw:'Locker (digital safe / lock wala box)'},
+ H:{n:'Hydraulic rod',k:'R',h:900,hw:'Hydraulic pull-down hanger'}};
 const STEPS=['Bottom aur Skirting','Dono side','Top','Partition','Back','Shelf aur rod','Drawer','Shutter','Loft'];
+const WCOL=['#1F77B4','#D62728','#2CA02C','#FF7F0E','#9467BD','#8C564B','#E377C2','#17BECF'];
+const EDGE_S={0:'nahin',1:'aage 1 taraf',2:'upar 1 taraf',4:'chaaron taraf'};
 const EDGE={0:'Nahin',1:'Aage ki 1 lambi taraf',2:'Upar ki 1 lambi taraf',4:'Chaaron taraf'};
 const PRESETS=[
  {n:'2 section: drawer + hanging | shelf',d:{W:2000,H:2200,D:600,P:100,t:18,b:8,secs:[{w:0,sh:2,items:[{k:'D',h:200},{k:'D',h:200},{k:'F',h:350},{k:'R',h:0}]},{w:0,sh:2,items:[{k:'F',h:350},{k:'F',h:350},{k:'F',h:350},{k:'F',h:350},{k:'F',h:0}]}]}},
@@ -195,26 +218,28 @@ const IDEAS=[
 /* ---------- design state ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S={job:'Namoona job',code:'TIV01',no:1,...clone(PRESETS[0].d)};
-let cur=0, sel=0, tab=VIEWER?'cut':'send', shut=false, expl=false, rot=false, dAll=false, openId=null, osc=false, naap=!VIEWER, glass=false, hov=null, cloth=true;
+let cur=0, sel=0, tab=VIEWER?'cut':'send', shut=false, expl=false, rot=false, dAll=false, openId=null, osc=false, placing=null, naap=!VIEWER, glass=false, hov=null, cloth=true;
 const selDrw=()=>{const p=M&&M.cut.find(q=>q.i==sel);return p&&p.drw||null};
 const hist=[];
 
+const ck=x=>{let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))>>>0;return (h%1679616).toString(36).padStart(4,'0')};
 function enc(d){
- const a=['v1','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);if(d.mat&&d.mat!='P')a.push('m'+d.mat);if(d.wst!=null&&d.wst!=10)a.push('x'+d.wst);
- d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+s.sh);s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)+(it.k=='R'&&it.r&&it.r!=70?'r'+it.r:'')))});
- return a.join('-');
+ const a=['v2','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);if(d.mat&&d.mat!='P')a.push('m'+d.mat);if(d.wst!=null&&d.wst!=10)a.push('x'+d.wst);if(d.door=='S')a.push('oS'+(d.sn||0)+(d.sgl?'g':''));if(d.pw&&d.pw!=45)a.push('f'+d.pw);
+ d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+s.sh+(s.g?'g':''));s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)+(it.k=='R'&&it.r&&it.r!=70?'r'+it.r:'')+(it.a?'a'+it.a:'')))});
+ if(d.gr)a.push('g1');if(d.gd)a.push('q'+d.gd);a.push('r'+(d.rev||1));
+ const b=a.join('-');return b+'-k'+ck(b);
 }
 function dec(str){
- const tk=str.split('-');if(tk[0]!='v1')return null;
+ let tk=str.split('-');if(tk[0]=='v2'){let pc='';if(/^P\d+$/.test(tk[tk.length-1]))pc=tk.pop();const kk=tk.pop()||'';if(kk[0]!='k'||kk.slice(1)!=ck(tk.join('-')))return {bad:1};if(pc)tk.push(pc)}else if(tk[0]!='v1')return null;
  const d={job:'',code:'X',no:1,W:2000,H:2200,D:600,t:18,b:8,P:100,secs:[]};let piece=0;
  for(const x of tk.slice(1)){
   const c=x[0],v=x.slice(1),n=parseInt(v,10);
   if(c=='j')d.code=v.replace(/[^A-Za-z0-9]/g,'').slice(0,10);
   else if(c=='n')d.no=clamp(n||1,1,20);
   else if(c=='w')d.W=clamp(n||0,300,6000);else if(c=='h')d.H=clamp(n||0,300,3000);else if(c=='d')d.D=clamp(n||0,250,900);
-  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);else if(c=='m'&&MATS[v])d.mat=v;else if(c=='x')d.wst=clamp(isNaN(n)?10:n,0,40);
-  else if(c=='S'){const m=v.split('x');d.secs.push({w:m[0]=='a'?0:clamp(parseInt(m[0],10)||0,0,3000),sh:clamp(parseInt(m[1],10)||0,0,2),items:[]})}
-  else if('DFR'.includes(c)&&d.secs.length){const it={k:c,h:clamp(n||0,0,3000)},rm=/r(\d+)/.exec(v);if(c=='R'&&rm)it.r=clamp(+rm[1],30,2500);d.secs[d.secs.length-1].items.push(it)}
+  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);else if(c=='m'&&MATS[v])d.mat=v;else if(c=='x')d.wst=clamp(isNaN(n)?10:n,0,40);else if(c=='o'&&v[0]=='S'){d.door='S';d.sn=clamp(parseInt(v.slice(1),10)||0,0,4);if(d.sn==1)d.sn=2;if(/g/.test(v))d.sgl=1}else if(c=='f')d.pw=n==20?20:45;else if(c=='g')d.gr=1;else if(c=='q')d.gd=clamp(n||0,0,200);else if(c=='r')d.rev=clamp(n||1,1,999);
+  else if(c=='S'){const m=v.split('x');d.secs.push({w:m[0]=='a'?0:clamp(parseInt(m[0],10)||0,0,3000),sh:clamp(parseInt(m[1],10)||0,0,2),items:[]});if(/g/.test(m[1]||''))d.secs[d.secs.length-1].g=1}
+  else if('DFR'.includes(c)&&d.secs.length){const it={k:c,h:clamp(n||0,0,3000)},rm=/r(\d+)/.exec(v);if(c=='R'&&rm)it.r=clamp(+rm[1],30,2500);const am=/a([A-Z])/.exec(v);if(am&&ACC[am[1]]&&ACC[am[1]].k.includes(c))it.a=am[1];d.secs[d.secs.length-1].items.push(it)}
   else if(c=='P')piece=n||0;
  }
  if(!d.secs.length||d.secs.length>6)return null;
@@ -223,6 +248,20 @@ function dec(str){
 }
 
 /* ---------- geometry: every panel of the wardrobe ---------- */
+function accParts(a,o,ps,hw){const {x0,x1,y,h,w,i,j,D,b,t,Ls}=o,R=Math.round,key='s'+i+'x'+j+'_',P=(q,ex)=>ps.push(Object.assign({step:6,kind:'acc',hw:1,sec:i,key:key+q},ex));let n=0;
+ if(a=='W'||a=='B'){const z1=D-20-t,z0=z1-Ls,did='s'+i+'d'+j,yb=y+10+b,bw=w-26-2*t,ix0=x0+13+t;
+  if(a=='W'){const cols=Math.max(1,Math.floor(bw/95)),rows=Math.max(1,Math.floor((Ls-40)/110));for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const cx=ix0+bw*(c+.5)/cols,cz=z0+20+(Ls-40)*(r+.5)/rows;P(n++,{col:0x6b3f2a,drw:did,mv:1,box:[cx-34,cx+34,yb,yb+42,cz-30,cz+30]})}
+   P(n++,{col:0xCFE8F3,op:.25,drw:did,mv:1,box:[ix0,ix0+bw,y+h-62,y+h-58,z0+10,z1-10]})}
+  else{for(let r=0;r<3;r++){const cz=z0+40+(Ls-80)*r/2,cy=yb+60;P(n++,{geo:'cylx',col:0x8E969F,drw:did,mv:1,box:[ix0+5,ix0+bw-5,cy-7,cy+7,cz-7,cz+7]});const nb=Math.max(2,Math.floor(bw/45));for(let q=0;q<nb;q++){const cx=ix0+20+(bw-40)*(q+.5)/nb;ps.push({step:6,kind:'cl',geo:'ring',hw:1,sec:i,key:key+'r'+r+'_'+q,col:[0xE7C46A,0xD9A441,0xE8B4B8,0xC0C7D0][q%4],drw:did,mv:1,box:[cx-5,cx+5,cy-38,cy+38,cz-38,cz+38]})}}}
+  hw.push(['x',ACC[a].hw]);return}
+ if(a=='T'){const zf=D-40,zb=b+30,cy=y+h*.72,nb=Math.max(4,Math.floor((w-60)/55));P(n++,{col:0x8E969F,box:[x0+8,x0+20,cy-10,cy+10,zb,zf]});P(n++,{col:0x8E969F,box:[x1-20,x1-8,cy-10,cy+10,zb,zf]});
+  for(let q=0;q<nb;q++){const cx=x0+30+(w-60)*(q+.5)/nb;P(n++,{geo:'cylz',col:0xB3BAC2,box:[cx-5,cx+5,cy-5,cy+5,zb,zf]});if(q%2==0)ps.push({step:6,kind:'cl',hw:1,sec:i,key:key+'tr'+q,col:[0x5B6B82,0x2F3B4C,0x8C7B6B,0xA9A9A9][q%4],op:.38,box:[cx-4,cx+4,cy-Math.min(h*.55,420),cy-6,zb+40,zf-40]})}
+  hw.push(['x',ACC.T.hw+' '+R(w)+' mm']);return}
+ if(a=='S'){const tiers=Math.max(1,Math.min(4,Math.floor(h/170))),zb=b+20,zf=D-30;for(let q=0;q<tiers;q++){const ty=y+15+q*(h-30)/tiers;P(n++,{col:0x9AA3AD,op:.55,box:[x0+10,x1-10,ty,ty+10,zb,zf]});
+   const np=Math.max(1,Math.floor((w-40)/210));for(let k=0;k<np;k++){const cx=x0+20+(w-40)*(k+.5)/np;[-48,48].forEach((dx,e)=>ps.push({step:6,kind:'cl',geo:'shoe',hw:1,sec:i,key:key+'sh'+q+'_'+k+e,col:[0x8B5E3C,0x2B2B2B,0xC9B79C,0x7A1F2B][(q+k)%4],op:.45,box:[cx+dx-40,cx+dx+40,ty+10,ty+100,zf-290,zf-20]}))}}
+  hw.push(['x',ACC.S.hw+' '+R(w)+' mm']);return}
+ if(a=='L'){const lw=Math.min(450,w-40),lh=Math.min(340,h-30),ld=Math.min(380,D-b-70),cx=(x0+x1)/2,zf=D-40;P(n++,{col:0x4a4f55,box:[cx-lw/2,cx+lw/2,y+5,y+5+lh,zf-ld,zf]});P(n++,{col:0x1f2328,box:[cx+lw/2-110,cx+lw/2-30,y+lh-110,y+lh-30,zf,zf+6]});P(n++,{geo:'cylz',col:0xC0C7D0,box:[cx-30,cx+30,y+lh/2-30,y+lh/2+30,zf,zf+20]});
+  hw.push(['x',ACC.L.hw]);return}}
 function build(d){
  const {W,H,D,t,b,P}=d,n=d.secs.length,warn=[];
  const inner=W-2*t-(n-1)*t;
@@ -239,15 +278,22 @@ function build(d){
  add(1,'sR','sR','Daayan side','Daayin taraf, poori oonchai',[W-t,W,0,H,b,D],H,D-b,t,1);
  add(2,'top','top','Top','Sabse upar, dono side ke beech',[t,W-t,H-t,H,b,D],W-2*t,D-b,t,1);
  for(let i=0;i<n-1;i++)add(3,'par','par'+i,'Partition '+(i+1),'Section '+(i+1)+' aur '+(i+2)+' ke beech',[secX[i].x1,secX[i].x1+t,P+t,H-t,b,D],Hi,D-b,t,1,i);
- secX.forEach((s,i)=>{const l=i==0?0:s.x0-t/2,r=i==n-1?W:s.x1+t/2;add(4,'back','back'+i,'Back '+(i+1),'Section '+(i+1)+' ke peechhe, keel se',[l,r,P,H,0,b],H-P,r-l,b,0,i);if(r-l>1220&&H-P>1220)warn.push('Back '+(i+1)+' ek sheet se bada hai, jod lagana padega.')});
+ secX.forEach((s,i)=>{const l=i==0?0:s.x0-t/2,r=i==n-1?W:s.x1+t/2,bh=H-P;if(r-l>1200&&bh>1200&&Math.max(r-l,bh/2)<=2420){const ym=P+bh/2;add(4,'back','back'+i,'Back '+(i+1)+' neeche','Section '+(i+1)+' ke peechhe, neeche ka aadha (jod beech mein patti par)',[l,r,P,ym,0,b],bh/2,r-l,b,0,i);add(4,'back','back'+i+'u','Back '+(i+1)+' upar','Section '+(i+1)+' ke peechhe, upar ka aadha',[l,r,ym,H,0,b],bh/2,r-l,b,0,i);warn.push('Back '+(i+1)+' ek sheet se bada tha, isliye 2 hisson mein kaata hai. Jod ke peechhe patti lagao.')}else add(4,'back','back'+i,'Back '+(i+1),'Section '+(i+1)+' ke peechhe, keel se',[l,r,P,H,0,b],bh,r-l,b,0,i)});
  const Ls=clamp(Math.floor((D-b-t-40)/50)*50,250,550);
+ const hingeN=(h,w,g)=>(h<900?2:h<1600?3:h<2000?4:h<=2400?5:6)+(w>600||g?1:0),block=[];
+ const PW=d.pw==20?20:45,GD=d.gd||(PW==20?26:70),PD=PW==20?20:22,prof=[],doors=[],SL=d.door=='S';
+ const gdoor=(code,name,where,x0,x1,y0,y1,z0,sec,loft)=>{const w=R(x1-x0),h=R(y1-y0);prof.push({code,name,where,W:w,H:h,pw:PW,gw:w-GD,gh:h-GD,sec,loft});doors.push({box:[x0,x1,y0,y1],code,name,g:1,loft});
+  const Q=(q,bx,ex)=>ps.push(Object.assign({step:7,kind:'acc',hw:1,door:1,sec,key:'gp'+code+q,col:0xB9BFC6,box:bx},ex));
+  Q('l',[x0,x0+PW,y0,y1,z0,z0+PD]);Q('r',[x1-PW,x1,y0,y1,z0,z0+PD]);Q('t',[x0+PW,x1-PW,y1-PW,y1,z0,z0+PD]);Q('b',[x0+PW,x1-PW,y0,y0+PW,z0,z0+PD]);
+  Q('g',[x0+PW,x1-PW,y0+PW,y1-PW,z0+PD/2-2.5,z0+PD/2+2.5],{col:0xBFDDEA,op:.32});
+  if(w<250||h<250)warn.push(code+' glass shutter bahut chhota hai.');if(w>700)warn.push(code+' glass shutter '+w+' mm chauda hai, 600 tak rakhna behtar.')};
  d.secs.forEach((s,i)=>{
   const {x0,x1,w}=secX[i],its=s.items,m=its.length;
   let sum=0;its.forEach((it,j)=>{if(j<m-1){sum+=it.h;if(!(it.k=='D'&&its[j+1].k=='D'))sum+=t}});
   const last=Hi-sum;if(last<120)warn.push('Section '+(i+1)+' mein upar wale khane ke liye sirf '+R(last)+' mm bache hain.');
   let y=P+t,dn=0,sn=0;
   its.forEach((it,j)=>{
-   const h=j==m-1?Math.max(last,0):it.h;it._h=R(h);cells.push({sec:i,j,k:it.k,box:[x0,x1,y,y+h,b,D],w:R(w),h:R(h),d:R(D-b-10)});
+   const h=j==m-1?Math.max(last,0):it.h;it._h=R(h);cells.push({sec:i,j,k:it.k,a:it.a,box:[x0,x1,y,y+h,b,D],w:R(w),h:R(h),d:R(D-b-10)});
    if(it.k=='D'){dn++;const bw=w-26,bh=Math.max(h-60,60),z1=D-20-t,z0=z1-Ls,lab='Drawer '+dn,wh='Section '+(i+1)+', '+lab+' (Neeche se)';
     if(h<120)warn.push('Section '+(i+1)+' ka '+lab+' bahut kam ooncha hai.');
     add(6,'df','s'+i+'d'+j+'f',lab+' — saamne','Section '+(i+1)+', '+lab+' ka chehra',[x0+2,x1-2,y+2,y+h-2,D-20-t,D-20],w-4,h-4,t,4,i);
@@ -261,15 +307,27 @@ function build(d){
     ch('chO',x1-4.5,x1-.5,18,0);ch('chM',x1-8.5,x1-4.5,15,.5);ch('chI',x1-12.5,x1-8.5,12,1);
     hw.push(['ch',Ls]);hw.push(['hd',1]);
    }
-   if(it.k=='R'){const rd=clamp(it.r||70,40,Math.max(40,h-250)),ry=y+h-rd;it._ry=R(ry-y);hw.push(['rod',R(w)]);ps.push({step:5,kind:'rod',key:'s'+i+'r'+j,hw:1,box:[x0,x1,ry,ry,(b+D)/2,(b+D)/2],sec:i});
-    const nc=Math.min(14,Math.floor((w-60)/105)),zc=(b+D)/2,dz=Math.min(D-b-110,440),top=ry-15,CC=[0xA8C5E8,0xF2B8B5,0xF4F1EA,0xB9D8B0,0xD8C3E8,0xF3D9A4];
-    for(let q=0;q<nc;q++){const cx=x0+30+(w-60)*(q+.5)/nc,hc=Math.max(120,Math.min(ry-y-70,(h>1150?[1050,800,1150,900]:[650,850,700,900])[q%4]));ps.push({step:5,kind:'cl',key:'s'+i+'c'+j+'_'+q,hw:1,col:CC[q%6],box:[cx-5,cx+5,top-hc,top,zc-dz/2,zc+dz/2],sec:i})}}
-   if(j<m-1&&!(it.k=='D'&&its[j+1].k=='D')){sn++;add(5,'sh','s'+i+'s'+j,'Shelf '+(i+1)+'.'+sn,'Section '+(i+1)+', neeche se '+R(y+h-P)+' mm par',[x0,x1,y+h,y+h+t,b,D-10],w,D-b-10,t,1,i);y+=h+t}else y+=h;
+   if(it.k=='R'){const rd=clamp(it.r||70,40,Math.max(40,h-250)),ry=y+h-rd;it._ry=R(ry-y);if(it.a=='H')hw.push(['x',ACC.H.hw+' '+R(w)+' mm']);else hw.push(['rod',R(w)]);ps.push({step:5,kind:'rod',key:'s'+i+'r'+j,hw:1,box:[x0,x1,ry,ry,(b+D)/2,(b+D)/2],sec:i});
+    const nc=Math.min(14,Math.floor((w-60)/95)),zc=(b+D)/2,dz=Math.min(D-b-90,460),top=ry-12,CC=[0xA8C5E8,0xF2B8B5,0xF4F1EA,0xB9D8B0,0xD8C3E8,0xF3D9A4,0x9FB3C8],ST=h>1150?['jacket','dress','shirt','jacket','shirt','dress']:['shirt','trouser','shirt','jacket','shirt','trouser'],SL={shirt:780,jacket:980,dress:1180,trouser:620};
+    for(let q=0;q<nc;q++){const cx=x0+30+(w-60)*(q+.5)/nc,st=ST[q%ST.length],hc=Math.max(150,Math.min(ry-y-60,SL[st]));ps.push({step:5,kind:'cl',geo:'cloth',st,key:'s'+i+'c'+j+'_'+q,hw:1,col:CC[q%7],box:[cx-5,cx+5,top-hc,top,zc-dz/2,zc+dz/2],sec:i})}
+    if(it.a=='H'){const zb=b+30;[x0+14,x1-14].forEach((ax,q)=>ps.push({step:5,kind:'acc',key:'s'+i+'hy'+j+q,hw:1,col:0x8E969F,box:[ax-6,ax+6,ry,y+h-10,zb,zb+14],sec:i}));ps.push({step:5,kind:'acc',geo:'cylx',key:'s'+i+'hh'+j,hw:1,col:0x6b7280,box:[x0+40,x1-40,ry-260,ry-240,D-80,D-60],sec:i})}}
+   if(it.a&&ACC[it.a]&&ACC[it.a].k==it.k)accParts(it.a,{x0,x1,y,h,w,i,j,D,b,t,Ls},ps,hw);
+   if(j<m-1&&!(it.k=='D'&&its[j+1].k=='D')){sn++;if(sn==1){const lim=t<=16||d.mat=='B'||d.mat=='M'?600:750;if(w>1200)block.push('Section '+(i+1)+' ki Shelf '+R(w)+' mm lambi hai (1200 se zyada): beech mein partition daalo.');else if(w>900)warn.push('Zaroori: Section '+(i+1)+' ki Shelf '+R(w)+' mm lambi hai (900 se zyada). Neeche aluminium/ply stiffener patti lagao ya beech mein partition daalo, warna jhukega.');else if(w>lim)warn.push('Section '+(i+1)+' ki Shelf '+R(w)+' mm lambi hai, '+lim+' mm se upar jhuk (sag) sakta hai. Neeche patti (stiffener) lagao ya partition daalo.')}add(5,'sh','s'+i+'s'+j,'Shelf '+(i+1)+'.'+sn,'Section '+(i+1)+', neeche se '+R(y+h-P)+' mm par',[x0,x1,y+h,y+h+t,b,D-10],w,D-b-10,t,1,i);y+=h+t}else y+=h;
   });
   if(s.sh){const l=i==0?0:x0-t/2,r=i==n-1?W:x1+t/2,sw=(r-l)/s.sh;
-   for(let k=0;k<s.sh;k++){const side=s.sh==2?(k?'daayan ':'baayan '):'';add(7,'shut','s'+i+'u'+k,'Shutter '+(i+1)+(s.sh==2?(k?'B':'A'):''),'Section '+(i+1)+' ka '+side+'Shutter',[l+k*sw+1.5,l+(k+1)*sw-1.5,P+1.5,H-1.5,D+2,D+2+t],H-P-3,sw-3,t,4,i);
-    const sh=H-P-3;hw.push(['hg',sh<900?2:sh<1600?3:sh<2000?4:5]);hw.push(['hd',1]);if(sw>620)warn.push('Shutter '+(i+1)+' '+R(sw)+' mm chauda hai, 2 shutter behtar rahenge.')}}
+   for(let k=0;k<s.sh;k++){const side=s.sh==2?(k?'daayan ':'baayan '):'';if(SL)break;const sh0=H-P-3,hn=hingeN(sh0,sw-3,s.g);
+    if(s.g){gdoor('G'+(i+1)+(s.sh==2?(k?'B':'A'):''),'Glass shutter '+(i+1)+(s.sh==2?(k?'B':'A'):''),'Section '+(i+1)+' ka '+side+'Glass profile shutter',l+k*sw+1.5,l+(k+1)*sw-1.5,P+1.5,H-1.5,D+2,i);hw.push(['ph',hn]);hw.push(['hd',1]);continue}
+    add(7,'shut','s'+i+'u'+k,'Shutter '+(i+1)+(s.sh==2?(k?'B':'A'):''),'Section '+(i+1)+' ka '+side+'Shutter',[l+k*sw+1.5,l+(k+1)*sw-1.5,P+1.5,H-1.5,D+2,D+2+t],H-P-3,sw-3,t,4,i);
+    hw.push(['hg',hingeN(sh0,sw-3,0)]);hw.push(['hd',1]);doors.push({box:ps[ps.length-1].box,key:ps[ps.length-1].key});if(sw>620)warn.push('Shutter '+(i+1)+' '+R(sw)+' mm chauda hai, 2 shutter behtar rahenge.');if(sh0>2400)warn.push('Shutter '+(i+1)+' '+R(sh0)+' mm ooncha hai: tedha (warp) ho sakta hai, Loft se baant do ya aluminium stiffener lagao.')}}
  });
+ if(SL){const nd=d.sn||clamp(Math.ceil(W/1100),2,4),ov=30,dw=(W+(nd-1)*ov)/nd,y0=P+12,y1=H-40,TD=90,zt=D+10,DT=d.sgl?PD:t;
+  ps.push({step:7,kind:'acc',hw:1,key:'trkT',col:0x9AA3AD,box:[0,W,H-45,H,D,D+TD]});ps.push({step:7,kind:'acc',hw:1,key:'trkB',col:0x9AA3AD,box:[0,W,P,P+12,D,D+TD]});
+  for(let k=0;k<nd;k++){const x0=k*(dw-ov),x1=x0+dw,z0=k%2?zt+DT+12:zt,nm='Sliding shutter '+(k+1),wh='Saamne, '+(k%2?'aage':'peechhe')+' wali track par';
+   if(d.sgl)gdoor('SG'+(k+1),nm+' (glass)',wh,x0,x1,y0,y1,z0,-1);else{add(7,'shut','sl'+k,nm,wh,[x0,x1,y0,y1,z0,z0+t],y1-y0,dw,t,4);doors.push({box:ps[ps.length-1].box,key:'sl'+k,sl:1})}
+   hw.push(['x','Sliding roller set (upar + neeche)']);hw.push(['x','Soft-close damper']);hw.push(['x','Sliding handle (flush)'])}
+  hw.push(['x','Sliding track set (upar + neeche) '+R(W)+' mm']);
+  warn.push('Sliding track ke liye saamne '+TD+' mm aur jagah chahiye: kul gehraai '+R(D+TD)+' mm hogi. Shutter ka naap track company ke chart se mila lo.');
+  if(dw>1200)warn.push('Sliding shutter '+R(dw)+' mm chauda hai, ek aur shutter badhao.')}
  const LH=d.L||0;
  if(LH>0){const y0=H,y1=H+LH,st=ps.length;if(LH<2*t+80)warn.push('Loft bahut kam ooncha hai.');
   add(8,'bot','Lbot','Loft bottom','Loft mein sabse neeche, wardrobe ke top ke upar',[t,W-t,y0,y0+t,b,D],W-2*t,D-b,t,1);
@@ -280,25 +338,31 @@ function build(d){
   secX.forEach((s2,i)=>{const l=i==0?0:s2.x0-t/2,r=i==n-1?W:s2.x1+t/2,k2=Math.max(d.secs[i].sh,1),sw=(r-l)/k2;
    cells.push({sec:i,j:-1,k:'L',box:[s2.x0,s2.x1,y0+t,y1-t,b,D],w:R(s2.w),h:R(LH-2*t),d:R(D-b)});
    add(8,'back','Lback'+i,'Loft back '+(i+1),'Loft mein section '+(i+1)+' ke peechhe',[l,r,y0,y1,0,b],LH,r-l,b,0,i);
-   for(let k=0;k<k2;k++){add(8,'shut','Lu'+i+'_'+k,'Loft shutter '+(i+1)+(k2==2?(k?'B':'A'):''),'Loft, section '+(i+1)+' ka '+(k2==2?(k?'daayan ':'baayan '):'')+'Shutter',[l+k*sw+1.5,l+(k+1)*sw-1.5,y0+1.5,y1-1.5,D+2,D+2+t],LH-3,sw-3,t,4,i);hw.push(['hg',2]);hw.push(['hd',1])}});
+   for(let k=0;k<k2;k++){add(8,'shut','Lu'+i+'_'+k,'Loft shutter '+(i+1)+(k2==2?(k?'B':'A'):''),'Loft, section '+(i+1)+' ka '+(k2==2?(k?'daayan ':'baayan '):'')+'Shutter',[l+k*sw+1.5,l+(k+1)*sw-1.5,y0+1.5,y1-1.5,D+2,D+2+t],LH-3,sw-3,t,4,i);hw.push(['hg',hingeN(LH-3,sw-3,0)]);hw.push(['hd',1]);doors.push({box:ps[ps.length-1].box,key:'Lu'+i+'_'+k,loft:1})}});
   ps.slice(st).forEach(p=>p.loft=1)}
  const cut=ps.filter(p=>!p.hw).sort((a,b)=>a.step-b.step);
  cut.forEach((p,i)=>{p.i=i+1;p.code='W'+d.no+'-'+String(i+1).padStart(2,'0')});
- cut.forEach(p=>{if(p.L>2440||p.W>1220)warn.push(p.code+' ('+p.name+') 8×4 sheet se bada hai.')});
- if(H>2440)warn.push('Oonchai 2440 se zyada hai, side ek sheet se nahin niklegi.');
- return {ps,cut,hw,warn,secX,Ls,cells};
+ const TR=10,UL=2440-2*TR,UW=1220-2*TR;
+ cut.forEach(p=>{p.fL=p.L;p.fW=p.W;p.eb=(p.kind=='shut'||p.kind=='df')?2:.8;if(p.eb==2&&p.edge==4){p.L-=4;p.W-=4}
+  p.gr=d.gr&&['shut','df','sL','sR','pl'].includes(p.kind)?1:0;
+  if(p.L>UL||p.W>UW)block.push(p.code+' ('+p.name+') '+p.L+' × '+p.W+' hai, 8×4 sheet mein trim ke baad '+UL+' × '+UW+' hi milta hai.')});
+ if(d.door=='S'&&D<600)warn.push('Sliding ke liye gehraai '+D+' mm kam hai: 600 se upar, 650 behtar.');
+ 
+ doors.forEach(o=>{if(o.key){const p=cut.find(q=>q.key==o.key);if(p){o.code=p.code;o.name=p.name;o.p=p}}});
+ return {ps,cut,hw,warn,block,secX,Ls,cells,prof,doors,PW,GD};
 }
 
 /* ---------- sheet nesting (strip packing) ---------- */
+function s_off_fix(out,TR){out.forEach(s=>s.off.forEach(o=>{o.x+=TR;o.y+=TR}))}
 function nest(cut){
- const SL=2440,SW=1220,K=4,groups={},out=[];
+ const TR=10,SL=2440-2*TR,SW=1220-2*TR,K=4,groups={},out=[],over=[];
  cut.forEach(p=>(groups[p.T]=groups[p.T]||[]).push(p));
  const orders=[(a,b)=>b.W-a.W||b.L-a.L,(a,b)=>b.L-a.L||b.W-a.W,(a,b)=>b.L*b.W-a.L*a.W];
  const pack=list=>{const sheets=[];
   const tryStrip=(s,st,p,l,w,rot)=>{for(const c of st.cols)if(l<=c.l&&c.h+w<=st.h){s.parts.push({p,x:c.x,y:st.y+c.h,l,w,rot});c.h+=w+K;return true}
    if(w<=st.h&&st.used+l<=SL){st.cols.push({x:st.used,l,h:w+K});s.parts.push({p,x:st.used,y:st.y,l,w,rot});st.used+=l+K;return true}return false};
-  for(const p of list){if(p.L>SL||p.W>SW)continue;let done=false;
-   for(const s of sheets){for(const st of s.strips)if(tryStrip(s,st,p,p.L,p.W,0)||tryStrip(s,st,p,p.W,p.L,1)){done=true;break}
+  for(const p of list){if(p.L>SL||p.W>SW){if(!over.includes(p))over.push(p);continue}let done=false;
+   for(const s of sheets){for(const st of s.strips)if(tryStrip(s,st,p,p.L,p.W,0)||(!p.gr&&tryStrip(s,st,p,p.W,p.L,1))){done=true;break}
     if(done)break;if(s.hy+p.W<=SW){const st={y:s.hy,h:p.W,used:0,cols:[]};s.strips.push(st);s.hy+=p.W+K;tryStrip(s,st,p,p.L,p.W,0);done=true;break}}
    if(!done){const s={strips:[],hy:p.W+K,parts:[]},st={y:0,h:p.W,used:0,cols:[]};s.strips.push(st);tryStrip(s,st,p,p.L,p.W,0);sheets.push(s)}}
   return sheets};
@@ -308,20 +372,30 @@ function nest(cut){
    s.off.forEach(o=>{const m=Math.max(o.l,o.w);o.bin=m>=1200?'A':m>=600?'B':'C'});out.push(s)});
  });
  const area=out.reduce((a,s)=>a+s.parts.reduce((b,q)=>b+q.l*q.w,0),0);
- return {sheets:out,waste:out.length?1-area/(out.length*SL*SW):0};
+ out.forEach(s=>s.parts.forEach(q=>{q.x+=TR;q.y+=TR}));s_off_fix(out,TR);
+ return {sheets:out,over,waste:out.length?1-area/(out.length*2440*1220):0};
 }
 
+function profBars(prof,L=3000,kf=5){const bits=[];prof.forEach(p=>{bits.push(p.H,p.H,p.W,p.W)});bits.sort((a,b)=>b-a);const bars=[];bits.forEach(x=>{const b=bars.find(b=>b.left>=x+kf);if(b){b.left-=x+kf;b.cuts.push(x)}else bars.push({left:L-x-kf,cuts:[x]})});return {n:bars.length,bars,run:bits.reduce((a,b)=>a+b,0)}}
+function profHTML(m){if(!m.prof||!m.prof.length)return '';const pb=profBars(m.prof);
+ return '<h3 style="margin-top:18px">Glass profile shutter: aluminium profile aur glass ka naap</h3><p class="note">Profile '+m.PW+' mm. Frame ka naap bahar se bahar (mm). Profile ke kone 45° par kaatne hain, isliye lambai = frame ka poora naap. Glass = frame − '+m.GD+' mm (dono taraf groove ke andar).</p><div class="scroll"><table class="stack"><thead><tr><th>Number</th><th>Naam</th><th>Frame (Chaudai × Oonchai)</th><th>Khadi profile</th><th>Aadi profile</th><th>Glass (5 mm)</th><th>Kahan lagega</th></tr></thead><tbody>'+
+ m.prof.map(p=>'<tr><td class="code">'+p.code+'</td><td>'+esc(p.name)+'</td><td class="n"><b>'+p.W+' × '+p.H+'</b></td><td class="n">2 × '+p.H+'</td><td class="n">2 × '+p.W+'</td><td class="n"><b>'+p.gw+' × '+p.gh+'</b></td><td>'+esc(p.where)+'</td></tr>').join('')+'</tbody></table></div><p class="note"><b>3 meter profile ki ginti:</b> '+pb.n+' piece. '+pb.bars.map((b,i)=>'Lambai '+(i+1)+': '+b.cuts.join(' + ')+' (bacha '+Math.max(0,Math.round(b.left))+')').join(' · ')+'</p>'}
 function hwList(m,d){
- const c={hg:0,hd:0},ch={},rods=[];
- m.hw.forEach(([k,v])=>{if(k=='hg')c.hg+=v;else if(k=='hd')c.hd+=v;else if(k=='ch')ch[v]=(ch[v]||0)+1;else rods.push(v)});
+ const c={hg:0,hd:0,ph:0},ch={},rods=[];
+ const ac={};m.hw.forEach(([k,v])=>{if(k=='ph')c.ph+=v;else if(k=='hg')c.hg+=v;else if(k=='hd')c.hd+=v;else if(k=='ch')ch[v]=(ch[v]||0)+1;else if(k=='x')ac[v]=(ac[v]||0)+1;else rods.push(v)});
  const r=[];
- if(c.hg)r.push(['Auto hinge (soft close)',c.hg+' piece','Shutter oonchai: 900 tak 2, 1600 tak 3, 2000 tak 4, upar 5']);
+ if(c.hg)r.push(['Auto hinge (soft close)',c.hg+' piece','Oonchai: 900 tak 2, 1600 tak 3, 2000 tak 4, 2400 tak 5, upar 6. 600 se chauda ya glass ho toh +1']);
  Object.keys(ch).forEach(l=>r.push(['Soft-close telescopic channel '+l+' mm',ch[l]+' set','Har Drawer par 1 set (jodi)']));
+ if(c.ph)r.push(['Aluminium profile hinge (glass door)',c.ph+' piece','Glass shutter par, oonchai ke hisaab se 2 se 5']);
  if(c.hd)r.push(['Handle',c.hd+' piece','Har shutter aur drawer par 1']);
+ if(m.prof&&m.prof.length)r.push(['Profile corner joint (L-cleat)',m.prof.length*4+' piece','Har glass frame mein 4']);
+ Object.keys(ac).forEach(n=>r.push([n,ac[n]+' piece','Accessory']));
  if(rods.length){r.push(['Hanging rod (Steel pipe)',rods.length+' piece',rods.map(v=>v+' mm').join(', ')]);r.push(['Rod bracket',rods.length*2+' piece','Har rod par 2'])}
- const e=m.cut.reduce((a,p)=>a+(p.edge==4?2*(p.L+p.W):p.edge?p.L:0),0);
- r.push(['Edge band ('+d.t+' mm)',Math.ceil(e/1000*1.1)+' meter','10% zyada joda hai']);
- return {rows:r,edgeM:Math.ceil(e/1000*1.1)};
+ const el=p=>p.edge==4?2*(p.fL+p.fW):p.edge?p.fL:0,tw=d.t<=19?22:d.t+4;
+ const e2=m.cut.filter(p=>p.eb==2).reduce((a,p)=>a+el(p),0),e1=m.cut.filter(p=>p.eb!=2).reduce((a,p)=>a+el(p),0),M2=Math.ceil(e2/1000*1.1),M1=Math.ceil(e1/1000*1.1);
+ if(M1)r.push(['Edge band 0.8 mm × '+tw+' mm',M1+' meter','Andar ka dhaancha (Side, Shelf, Partition) · 10% zyada']);
+ if(M2)r.push(['Edge band 2 mm × '+tw+' mm',M2+' meter','Shutter aur Drawer front · 10% zyada · in piece ko 4 mm chhota kaata hai']);
+ return {rows:r,edgeM:M1+M2};
 }
 
 /* ---------- Material ka hisaab (BOQ) ---------- */
@@ -342,7 +416,11 @@ function boq(m,d,ns,hw){const SH=2440*1220,w=(d.wst??10)/100,mat=MATS[d.mat||'P'
  const lam=[['Liner laminate (andar, 0.8 mm)',sc(li)+' sheet','Andar ki saari satah, Shutter aur Drawer ke peechhe · '+(li/1e6).toFixed(1)+' m²'],
   ['Outer laminate (bahar, 1 mm)',sc(ou)+' sheet','Bahar ki Side, Top, Skirting · '+(ou/1e6).toFixed(1)+' m²'],
   ['Shutter laminate (1 mm, design wala)',sc(sh)+' sheet','Shutter aur Drawer ka saamna · '+(sh/1e6).toFixed(1)+' m²']];
- return {board,lam,hw:hw.rows,w:Math.round(w*100),mat}}
+ let gp=[];if(m.prof&&m.prof.length){const pb=profBars(m.prof),ga=m.prof.reduce((a,p)=>a+p.gw*p.gh,0);
+  gp=[['Aluminium profile '+m.PW+' mm (3 meter lambi)',pb.n+' piece','Kul kaat '+(pb.run/1000).toFixed(1)+' m, '+m.prof.length+' frame, 45° kone'],
+   ['Glass 5 mm',(ga/1e6).toFixed(2)+' m²',m.prof.length+' piece · '+[...new Set(m.prof.map(p=>p.gw+' × '+p.gh))].join(', ')+' mm'],
+   ['Glass rubber (gasket)',Math.ceil(m.prof.reduce((a,p)=>a+2*(p.gw+p.gh),0)/1000*1.1)+' meter','Glass ke chaaron taraf, 10% zyada']]}
+ return {board,lam,hw:hw.rows,gp,w:Math.round(w*100),mat}}
 
 /* ---------- QR ---------- */
 const linkFor=(d,p)=>BASE+'#'+enc(d)+(p?'-P'+p.i:'');
@@ -370,9 +448,25 @@ function explodeOff(p,d){
  if(k=='sL')o[0]=-300;if(k=='sR')o[0]=300;if(k=='top')o[1]=300;if(k=='bot'||k=='pl')o[1]=-120;if(k=='pl')o[2]=150;
  if(k=='back')o[2]=-450;if(k=='sh'||k=='rod'||k=='cl')o[2]=200;if(k=='df'||k=='dx'||k=='dt'||k[0]=='c'&&k[1]=='h')o[2]=420;if(k=='shut')o[2]=800;
  if(k=='par'){o[2]=60}
+ if(p.drw)o[2]=420;if(k=='acc'&&!p.drw)o[2]=200;if(p.door||/^trk/.test(p.key||''))o[2]=800;
  if(p.loft)o[1]+=450;
  return o;
 }
+const GSH={shirt:[[-.1,.03],[.1,.03],[.44,.1],[.52,.46],[.4,.48],[.34,.24],[.33,1],[-.33,1],[-.34,.24],[-.4,.48],[-.52,.46],[-.44,.1]],
+ jacket:[[-.1,.03],[.1,.03],[.48,.09],[.56,.62],[.44,.63],[.38,.26],[.38,1],[.04,1],[0,.35],[-.04,1],[-.38,1],[-.38,.26],[-.44,.63],[-.56,.62],[-.48,.09]],
+ dress:[[-.1,.03],[.1,.03],[.26,.08],[.24,.32],[.5,1],[-.5,1],[-.24,.32],[-.26,.08]],
+ trouser:[[-.34,.06],[.34,.06],[.38,1],[.07,1],[0,.32],[-.07,1],[-.38,1]]};
+function accMesh(p){const [x0,x1,y0,y1,z0,z1]=p.box,W=x1-x0,H=y1-y0,Dz=z1-z0,op=p.op??(p.kind=='cl'?.42:1),mt=new THREE.MeshStandardMaterial({color:p.col||0x9AA3AD,roughness:p.kind=='cl'?1:.4,metalness:p.kind=='acc'?.5:0,transparent:true,opacity:op,depthWrite:op>.9,side:THREE.DoubleSide});let m;
+ if(p.geo=='cloth'){const sh=new THREE.Shape();GSH[p.st].forEach(([u,v],k)=>{const X=u*Dz,Y=H/2-v*H;k?sh.lineTo(X,Y):sh.moveTo(X,Y)});m=new THREE.Mesh(new THREE.ShapeGeometry(sh),mt);m.rotation.y=-Math.PI/2;
+  const hg=[-.42*Dz,H/2-.08*H,0,H/2-.01*H,0,H/2-.01*H,.42*Dz,H/2-.08*H,-.42*Dz,H/2-.08*H,.42*Dz,H/2-.08*H,0,H/2-.01*H,0,H/2+12];const g=new THREE.BufferGeometry();const v=[];for(let k=0;k<hg.length;k+=2)v.push(hg[k],hg[k+1],0);g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+  m.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x555b63})))}
+ else if(p.geo=='shoe'){const s=new THREE.Shape(),L=Dz,h=H;s.moveTo(-L/2,0);s.lineTo(L/2,0);s.quadraticCurveTo(L/2+10,h*.35,L/2-L*.18,h*.45);s.lineTo(-L*.05,h*.55);s.lineTo(-L*.2,h);s.lineTo(-L/2,h*.95);s.lineTo(-L/2,0);
+  const g=new THREE.ExtrudeGeometry(s,{depth:W,bevelEnabled:false});g.center();m=new THREE.Mesh(g,mt);m.rotation.y=-Math.PI/2}
+ else if(p.geo=='ring'){m=new THREE.Mesh(new THREE.TorusGeometry(H/2-4,4,8,24),mt);m.rotation.y=Math.PI/2}
+ else if(p.geo=='cylx'){m=new THREE.Mesh(new THREE.CylinderGeometry(H/2,H/2,W,12),mt);m.rotation.z=Math.PI/2}
+ else if(p.geo=='cylz'){m=new THREE.Mesh(new THREE.CylinderGeometry(W/2,W/2,Dz,12),mt);m.rotation.x=Math.PI/2}
+ else m=new THREE.Mesh(new THREE.BoxGeometry(W,H,Dz),mt);
+ return m}
 function scene3d(m,d,animNew){
  if(!R3)return;const {g}=R3,old=R3.keys,now=new Set(),t0=performance.now();
  R3.meshes.forEach(x=>{g.remove(x);x.geometry.dispose();x.children.forEach(c=>c.geometry.dispose())});R3.meshes=[];
@@ -380,7 +474,7 @@ function scene3d(m,d,animNew){
  m.ps.forEach(p=>{
   const [x0,x1,y0,y1,z0,z1]=p.box;let mesh;
   if(p.kind=='rod'){mesh=new THREE.Mesh(new THREE.CylinderGeometry(14,14,x1-x0,16),new THREE.MeshStandardMaterial({color:COL.rod,metalness:.7,roughness:.35}));mesh.rotation.z=Math.PI/2}
-  else if(p.kind=='cl'){mesh=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),new THREE.MeshStandardMaterial({color:p.col,roughness:1,transparent:true,opacity:.4,depthWrite:false}))}
+  else if(p.kind=='cl'||p.kind=='acc'||p.geo)mesh=accMesh(p);
   else if(p.hw){mesh=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),new THREE.MeshStandardMaterial({color:COL[p.kind],metalness:.6,roughness:.3,transparent:true}))}
   else{const geo=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:COL[p.kind],roughness:.85,transparent:true}));mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),eMat))}
   mesh.userData={p,drw:p.drw,mv:p.mv||0,op:0,base:[(x0+x1)/2-d.W/2,(y0+y1)/2,(z0+z1)/2-d.D/2],ex:explodeOff(p,d),a:null};
@@ -390,16 +484,16 @@ function scene3d(m,d,animNew){
  if(!R3.hl){R3.hl=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xE8772E,transparent:true,opacity:.3,depthWrite:false,depthTest:false}));R3.hl.renderOrder=9;R3.hl.visible=false;g.add(R3.hl)}hov=null;
  R3.cb=m.cells.map(c=>{const [a,b2,c0,c1,e0,e1]=c.box;return new THREE.Box3(new THREE.Vector3(a-d.W/2,c0,e0-d.D/2).multiplyScalar(.001),new THREE.Vector3(b2-d.W/2,c1,e1-d.D/2).multiplyScalar(.001))});
  buildDims(m,d);
- $('lbls').innerHTML=m.cells.map((c,q)=>'<div data-c="'+q+'" hidden>'+c.w+' × '+c.h+'</div>').join('');
+ $('lbls').innerHTML=m.cells.map((c,q)=>'<div data-c="'+q+'" hidden>'+fmtL(c.w)+' × '+fmtL(c.h)+'</div>').join('');
  R3.keys=now;R3.fit=Math.max(d.W,(d.H+(d.L||0))*1.1)/1000;
  paint3d();
 }
 function paint3d(){
  if(!R3)return;const scan=document.body.classList.contains('scan');
  R3.meshes.forEach(x=>{const p=x.userData.p,mt=x.material,isSel=sel&&p.i==sel;
-  x.visible=!(p.kind=='shut'&&!shut&&!isSel)&&!(p.kind=='cl'&&!cloth)&&!x.userData.hid;
+  x.visible=!((p.kind=='shut'||p.door)&&!shut&&!isSel)&&!(p.kind=='cl'&&!cloth)&&!x.userData.hid;
   mt.color.setHex(isSel?0xE8772E:p.col||COL[p.kind]);if(mt.emissive)mt.emissive.setHex(isSel?0x3a1400:0);
-  const sd=selDrw(),ghost=scan&&sel&&!isSel&&!(sd&&p.hw&&p.drw==sd);if(p.kind=='cl'){mt.opacity=ghost?.08:.4;return}mt.opacity=ghost?.2:glass&&!isSel?(p.hw?.6:.28):p.kind=='shut'&&!isSel?.92:1;mt.depthWrite=!ghost&&!(glass&&!isSel);
+  const sd=selDrw(),ghost=scan&&sel&&!isSel&&!(sd&&p.hw&&p.drw==sd);if(p.kind=='cl'||p.kind=='acc'){const o=p.op??(p.kind=='cl'?.42:1);mt.opacity=ghost?Math.min(.08,o):o;if(isSel)mt.color.setHex(p.col||0x9AA3AD);return}mt.opacity=ghost?.2:glass&&!isSel?(p.hw?.6:.28):p.kind=='shut'&&!isSel?.92:1;mt.depthWrite=!ghost&&!(glass&&!isSel);
   if(x.children[0])x.children[0].visible=!ghost||p.kind!='back';
  });
 }
@@ -417,6 +511,7 @@ function orbit(){
  const canDrag=()=>!VIEWER&&!document.body.classList.contains('scan')&&R3.ex<.05&&!R3.play;
  const shelfAt=e=>{if(!canDrag())return null;const h=ray(e).intersectObjects(R3.meshes.filter(x=>x.visible&&(!x.userData.p.hw||x.userData.p.kind=='rod')&&(x.material.opacity>.5||x.userData.p.kind=='rod'||glass&&(x.userData.p.kind=='sh'||x.userData.p.kind=='par'))),false).filter(x=>!(glass&&!['sh','par','rod'].includes(x.object.userData.p.kind)))[0];if(!h)return null;const k=h.object.userData.p.kind;return k=='sh'||k=='rod'||k=='par'&&!h.object.userData.p.loft?h.object:null};
  const cellAt=e=>{if(document.body.classList.contains('scan')||R3.ex>.05||R3.play||!R3.cb)return null;const r=ray(e).ray,v=new THREE.Vector3();let best=null,bd=1e9;R3.cb.forEach((b,q)=>{if(r.intersectBox(b,v)){const dd=v.distanceTo(r.origin);if(dd<bd){bd=dd;best=q}}});return best};
+ R3.cellAt=cellAt;
  const setHov=q=>{if(q===hov)return;hov=q;const c=q==null?null:M.cells[q];if(!c){R3.hl.visible=false;return}const [a,b2,c0,c1,e0,e1]=c.box;R3.hl.scale.set(b2-a-4,c1-c0-4,e1-e0-4);R3.hl.position.set((a+b2)/2-S.W/2,(c0+c1)/2,(e0+e1)/2-S.D/2);R3.hl.visible=true};
  const startPar=(m,e)=>{const i=m.userData.p.sec,sx=M.secX,t=S.t;const tot=sx[i].w+sx[i+1].w;const n=R3.cam.position.clone();n.x=0;if(n.lengthSq()<1e-6)n.set(0,0,1);n.normalize();
   const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,new THREE.Vector3(0,(S.H/2)/1000,(S.D/2)/1000)),v0=new THREE.Vector3(),off=ray(e).ray.intersectPlane(pl,v0)?v0.x*1000+S.W/2-(sx[i].x1+t/2):0;
@@ -433,11 +528,11 @@ function orbit(){
  const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
  cv.addEventListener('pointermove',e=>{
   if(drag&&drag.rod){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const r=clamp(Math.round((v.y*1000-drag.y)/10)*10,drag.min,drag.max);drag.r=r;drag.m.userData.base[1]=drag.y+r;
-   $('cap').textContent='Rod: khane ke tale se '+r+' mm · upar se '+(drag.h-r)+' mm';$('cap').classList.add('show');return}
+   $('cap').textContent='Rod: khane ke tale se '+fmtU(r)+' · upar se '+fmtU(drag.h-r);$('cap').classList.add('show');return}
   if(drag&&drag.par){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const w=clamp(Math.round((v.x*1000+S.W/2-drag.off-S.t/2-drag.x0)/10)*10,250,Math.floor(drag.tot-250));drag.w=w;drag.m.userData.base[0]=drag.x0+w+S.t/2-S.W/2;
-   $('cap').textContent='Baayan khana '+w+' mm · Daayan '+Math.round(drag.tot-w)+' mm';$('cap').classList.add('show');return}
+   $('cap').textContent='Baayan khana '+fmtU(w)+' · Daayan '+fmtU(drag.tot-w);$('cap').classList.add('show');return}
   if(drag){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const h=clamp(Math.round((v.y*1000-S.t/2-drag.y)/10)*10,drag.min,drag.max);drag.h=h;drag.m.userData.base[1]=drag.y+h+S.t/2;
-   $('cap').textContent='Neeche ka khana '+h+' mm · Upar ka '+(drag.nx-(h-drag.h0))+' mm';$('cap').classList.add('show');return}
+   $('cap').textContent='Neeche ka khana '+fmtU(h)+' · Upar ka '+fmtU(drag.nx-(h-drag.h0));$('cap').classList.add('show');return}
   if(!pts.has(e.pointerId)){if(e.pointerType=='mouse'){const sm=shelfAt(e);cv.style.cursor=sm?(sm.userData.p.kind=='par'?'ew-resize':'ns-resize'):'grab';setHov(sm?null:cellAt(e))}return}
   setHov(null);
   const [px,py]=pts.get(e.pointerId),dx=e.clientX-px,dy=e.clientY-py;pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);const o=R3.orb;
@@ -454,11 +549,21 @@ function orbit(){
  cv.addEventListener('pointerup',up);cv.addEventListener('pointerleave',()=>{if(!drag)setHov(null)});cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();R3.orb.rad=clamp(R3.orb.rad*Math.exp(e.deltaY*.001),.4,4)},{passive:false});
 }
+function placeAcc(c){const a=placing,A=ACC[a];if(!c||c.k=='L'){toast('Loft mein abhi accessory nahin lagti, neeche ka khana chuno.');return}
+ const its=S.secs[c.sec].items,it=its[c.j];
+ if(A.k=='D'&&it.k!='D'&&c.h<A.h+100){toast('Is khane mein jagah kam hai ('+c.h+' mm).');return}
+ if(A.k=='F'&&c.h<A.h*.6){toast(A.n+' ke liye kam se kam '+Math.round(A.h*.6)+' mm chahiye, ye khana '+c.h+' mm ka hai.');return}
+ change(()=>{cur=c.sec;
+  if(A.k=='D'){if(it.k=='D'){it.a=a;if(a=='W'&&it.h>200)it.h=A.h}else{its.splice(c.j,0,{k:'D',h:A.h,a});if(c.j!=its.length-2)it.h=Math.max(100,it.h-A.h)}}
+  else if(A.k=='R'){it.k='R';it.a=a}
+  else{it.k='F';it.a=a}
+ },false);placing=null;secPanel();toast(A.n+' lag gaya ✓')}
 function pick(e){
  const rc=new THREE.Raycaster(),b=cv.getBoundingClientRect();
  rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},R3.cam);
  const hit=rc.intersectObjects(R3.meshes.filter(x=>x.visible&&!x.userData.p.hw&&x.material.opacity>.5),false)[0];
  const scan=document.body.classList.contains('scan');
+ if(placing&&!scan&&!VIEWER&&R3.cellAt){const q=R3.cellAt(e);if(q!=null){placeAcc(M.cells[q]);return}}
  if(hit){const i=hit.object.userData.p.i;if(scan){location.hash=enc(S)+'-P'+i}else select(i)}else if(!scan)select(0);
 }
 function loop(now){
@@ -470,7 +575,7 @@ function loop(now){
  cam.position.set(Math.sin(orb.th)*Math.cos(orb.ph)*rad,ty+Math.sin(orb.ph)*rad,Math.cos(orb.th)*Math.cos(orb.ph)*rad);cam.lookAt(0,ty*.95,0);
  R3.meshes.forEach(x=>{const u=x.userData,a=u.a;let dy=0,s=1;
   if(a){const k=(now-a.t0)/a.dur;if(k<0){x.visible=false;u.hid=1;return}if(k>=1){u.a=null}else{const e=1-(1-k)**3;dy=a.dy*(1-e);s=.7+.3*e}}
-  if(u.hid){u.hid=0;x.visible=!(u.p.kind=='shut'&&!shut&&!(sel&&u.p.i==sel))&&!(u.p.kind=='cl'&&!cloth)}
+  if(u.hid){u.hid=0;x.visible=!((u.p.kind=='shut'||u.p.door)&&!shut&&!(sel&&u.p.i==sel))&&!(u.p.kind=='cl'&&!cloth)}
   if(u.drw){const one=u.drw==openId,tg=dAll?1:one?(osc?.5-.5*Math.cos(now/1000*1.7):1):0;u.op+=(tg-u.op)*.14}
   const e=R3.ex,pz=u.op*u.mv*M.Ls*.85;x.position.set(u.base[0]+u.ex[0]*e,u.base[1]+u.ex[1]*e+dy,u.base[2]+u.ex[2]*e+pz);x.scale.setScalar(s)});
  const pl=R3.play;
@@ -481,7 +586,7 @@ function loop(now){
  const L=$('lbls');if(L.children.length&&M){const showAll=false&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan'),vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3();
   for(let q=0;q<L.children.length;q++){const el=L.children[q],c=M.cells[q],isH=q===hov&&R3.hl.visible;if(!c||!(showAll||isH)){if(!el.hidden)el.hidden=true;continue}
    const [a,b2,c0,c1]=c.box;v.set(((a+b2)/2-S.W/2)*.001,(c0+c1)/2*.001,(S.D/2)*.001).project(cam);el.hidden=false;el.style.left=((v.x+1)/2*vw)+'px';el.style.top=((1-v.y)/2*vh)+'px';
-   const tx=isH?(c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Khana')+' · '+c.w+' × '+c.h+' mm · gehraai '+c.d+(!VIEWER&&(c.k=='F'||c.k=='R')?(c.k=='R'?' · double-click: rod hatao':' · double-click: rod lagao'):''):c.w+' × '+c.h;if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
+   const tx=isH?(c.a&&ACC[c.a]?ACC[c.a].n:c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Khana')+' · '+fmtL(c.w)+' × '+fmtU(c.h)+' · gehraai '+fmtU(c.d)+(!VIEWER&&(c.k=='F'||c.k=='R')?(c.k=='R'?' · double-click: rod hatao':' · double-click: rod lagao'):''):fmtL(c.w)+' × '+fmtL(c.h);if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
  drawDims(cam);
  r.render(sc,cam);
 }
@@ -534,7 +639,8 @@ function mainPart(G){
  const best=Object.values(grp).sort((a,b)=>b.length-a.length)[0];
  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;best.forEach(s=>{x0=Math.min(x0,s[0],s[2]);x1=Math.max(x1,s[0],s[2]);y0=Math.min(y0,s[1],s[3]);y1=Math.max(y1,s[1],s[3])});
  const inb=o=>o.x>=x0-tol&&o.x<=x1+tol&&o.y>=y0-tol&&o.y<=y1+tol;
- return {segs:best,texts:G.texts.filter(inb),circ:G.circ.filter(inb),allTexts:G.texts,x0,y0,w:x1-x0,h:y1-y0,dropped:segs.length-best.length};
+ const diag=G.segs.filter(s=>{const dx=Math.abs(s[2]-s[0]),dy=Math.abs(s[3]-s[1]);return dx>dy*.05&&dy>dx*.05&&inb({x:s[0],y:s[1]})&&inb({x:s[2],y:s[3]})});
+ return {diag,segs:best,texts:G.texts.filter(inb),circ:G.circ.filter(inb),allTexts:G.texts,x0,y0,w:x1-x0,h:y1-y0,dropped:segs.length-best.length};
 }
 /* text mein likhe naap (jaise 2400) se scale pakka karo */
 function nums(texts){const out=[];texts.forEach(o=>{(String(o.s).replace(/,/g,'').match(/\d+(\.\d+)?/g)||[]).forEach(v=>{const n=+v;if(n>=10)out.push(n)})});return out}
@@ -558,6 +664,8 @@ function pickUnit(m,G,over){
 function designFromGeom(m,k,how,tSel){
  const tx=x=>(x-m.x0)*k,ty=y=>(y-m.y0)*k;
  const segs=m.segs.map(s=>[tx(s[0]),ty(s[1]),tx(s[2]),ty(s[3])]),texts=m.texts.map(o=>({...o,x:tx(o.x),y:ty(o.y)})),circ=m.circ.map(o=>({x:tx(o.x),y:ty(o.y),r:(o.r||0)*k})).filter(o=>!o.r||o.r<80);
+ const diag=(m.diag||[]).map(s=>[tx(s[0]),ty(s[1]),tx(s[2]),ty(s[3])]),allT=(m.allTexts||m.texts).map(o=>String(o.s).toLowerCase()).join(' ');
+ const GLX=/glass|glas\b|gls|g\.?p\.?\b|profile|kaanch|kanch|shisha|sheesha|काँच|कांच|शीशा|ग्लास/;
  const W=Math.round(m.w*k),HT=Math.round(m.h*k);
  if(W<300||HT<300||W>6500||HT>4500)return {err:'Wardrobe ka naap '+W+' × '+HT+' mm aa raha hai, jo sahi nahin lagta. Upar "Unit" mein sahi unit chuno (mm, inch, cm) aur dobara file daalo.'};
  const H=[],V=[];segs.forEach(s=>{const dx=Math.abs(s[2]-s[0]),dy=Math.abs(s[3]-s[1]);if(dy<=Math.max(1,dx*.01)&&dx>20)H.push({y:(s[1]+s[3])/2,a:Math.min(s[0],s[2]),b:Math.max(s[0],s[2])});else if(dx<=Math.max(1,dy*.01)&&dy>20)V.push({x:(s[0]+s[2])/2,a:Math.min(s[1],s[3]),b:Math.max(s[1],s[3])})});
@@ -586,12 +694,20 @@ function designFromGeom(m,k,how,tSel){
   cells.forEach(c=>{if(c.k=='F'&&c.h>=900)c.k='R'});
   const items=cells.map((c,j)=>{let h=c.h;if(c.k=='D'&&cells[j+1]&&cells[j+1].k=='D')h+=t/2;if(c.k=='D'&&j&&cells[j-1].k=='D')h+=t/2;const it={k:c.k,h:Math.max(60,Math.round(h/5)*5)};if(c.r)it.r=c.r;return it});
   items[items.length-1].h=0;
-  secs.push({w:Math.round(sw),sh:sw>650?2:1,items})}
+  const stx=texts.filter(o=>o.x>a&&o.x<b).map(o=>String(o.s).toLowerCase()).join(' ');
+  const dg=diag.filter(s=>Math.min(s[0],s[2])>=a-2&&Math.max(s[0],s[2])<=b+2&&Math.hypot(s[2]-s[0],s[3]-s[1])<Math.min(sw,bodyH)*.5);
+  const pos=dg.filter(s=>(s[2]-s[0])*(s[3]-s[1])>0).length,neg=dg.length-pos;
+  const sec={w:Math.round(sw),sh:sw>650?2:1,items};if(GLX.test(stx)||pos>=2||neg>=2)sec.g=1;
+  secs.push(sec)}
  if(!secs.length)return {err:'Drawing mein section samajh nahin aaye. Bahar ki line aur partition saaf banao.'};
  if(secs.length>5)return {err:'Drawing mein '+secs.length+' section mile, tool mein abhi 5 tak hi bante hain.'};
  secs[secs.length-1].w=0;
+ const dd={W,H:Hb,P,L:Lf,t,secs};let dmsg='';
+ if(/slid|स्लाइड|sliding/.test(allT)){dd.door='S';const nm=/(\d)\s*(?:door|shutter|panel|pallay|palla)/.exec(allT);if(nm&&+nm[1]>=2&&+nm[1]<=4)dd.sn=+nm[1];if(GLX.test(allT)||secs.every(s=>s.g))dd.sgl=1;secs.forEach(s=>delete s.g);dmsg=' Sliding shutter'+(dd.sgl?' (glass profile)':'')+' mila.'}
+ else{const ng=secs.filter(s=>s.g).length;if(ng)dmsg=' Glass profile shutter: '+ng+' section.'}
+ if(/\b20\s*mm\s*(?:al|alu|aluminium|aluminum)?\s*profile|slim/.test(allT))dd.pw=20;
  const nD=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='D').length,0),nR=secs.reduce((a,s)=>a+s.items.filter(i=>i.k=='R').length,0);
- return {d:{W,H:Hb,P,L:Lf,t,secs},msg:'Unit: '+how+'. Bana: '+W+' × '+Hb+' mm, '+secs.length+' section, '+nD+' Drawer, '+nR+' Hanging, Skirting '+P+(Lf?', Loft '+Lf:'')+', ply '+t+' mm. Depth '+S.D+' mm rakhi hai (front drawing mein nahin hoti), zaroorat ho toh badlo.'};
+ return {d:dd,msg:'Unit: '+how+'. Bana: '+W+' × '+Hb+' mm, '+secs.length+' section, '+nD+' Drawer, '+nR+' Hanging, Skirting '+P+(Lf?', Loft '+Lf:'')+', ply '+t+' mm.'+dmsg+' Depth '+S.D+' mm rakhi hai (front drawing mein nahin hoti), zaroorat ho toh badlo.'};
 }
 function dxfToDesign(txt,tSel,uSel){
  const G=dxfParse(txt);if(!G.segs.length)return {err:'Is file mein koi line nahin mili. AutoCAD se "DXF" (ASCII) save karke dobara try karo.'};
@@ -639,7 +755,7 @@ async function drawingImport(file){const st=$('dxfMsg');st.className='note';st.t
    if(/^AC10\d\d/.test(txt.slice(0,6))){st.textContent='Ye DWG file hai. AutoCAD mein "Save As" → DXF chuno, ya Plot → PDF banao.';st.classList.add('bad');return}
    r=dxfToDesign(txt,$('dxfT').value,$('dxfU').value)}
   if(r.err){st.textContent=r.err;st.classList.add('bad');return}
-  change(()=>{Object.assign(S,r.d);cur=0;sel=0});fillInputs();st.textContent=r.msg;toast('Drawing se wardrobe ban gaya')}
+  change(()=>{['door','sn','sgl','pw'].forEach(k=>delete S[k]);Object.assign(S,r.d);cur=0;sel=0});if(S.door=='S'||S.secs.some(x=>x.g)){shut=true;syncTools();paint3d()}fillInputs();st.textContent=r.msg;toast('Drawing se wardrobe ban gaya')}
  catch(e){st.textContent='File padhi nahin ja saki: '+e.message;st.classList.add('bad')}}
 if($('dxfF'))$('dxfF').addEventListener('change',e=>{const f=e.target.files[0];if(f)drawingImport(f);e.target.value=''});
 
@@ -647,7 +763,7 @@ if($('dxfF'))$('dxfF').addEventListener('change',e=>{const f=e.target.files[0];i
 let DIMS=[];
 function buildDims(m,d){
  const {W,H,P,t}=d,L=d.L||0,z=d.D+2,out=[],TOP=H+L;
- const dm=(a,b,ea,eb,txt,ed)=>out.push({a,b,ea,eb,txt:String(Math.round(txt)),ed});
+ const dm=(a,b,ea,eb,txt,ed)=>out.push({a,b,ea,eb,v:Math.round(txt),txt:fmtL(txt),ed});
  d.secs.forEach((s,i)=>{const sx=m.secX[i],xd=sx.x0+Math.min(70,sx.w*.22);let y=P+t;
   s.items.forEach((it,j)=>{const h=it._h,nx=s.items[j+1],gap=(j<s.items.length-1&&!(it.k=='D'&&nx.k=='D'))?t:0;
    dm([xd,y,z],[xd,y+h,z],[sx.x0+4,y,z],[sx.x0+4,y+h,z],h,{t:'it',i,j});
@@ -674,20 +790,20 @@ function drawDims(cam){
 }
 function dimApply(o,v){const er=m=>{toast(m);return false};
  if(isNaN(v))return er('Sahi number likho.');const e=o.ed;
- if(e.t=='W'||e.t=='H'||e.t=='L'||e.t=='P'){const lim={W:[300,6000],H:[300,3000],L:[0,1200],P:[0,300]}[e.t];if(v<lim[0]||v>lim[1])return er('Ye naap '+lim[0]+' se '+lim[1]+' mm ke beech rakho.');change(()=>{S[e.t]=v},false);fillInputs();return true}
- if(e.t=='sw'){const ss=S.secs,i=e.i,k=i<ss.length-1?i+1:i-1,tot=M.secX[i].w+M.secX[k].w;if(v<250||tot-v<250)return er('Ye section '+250+' se '+Math.floor(tot-250)+' mm ke beech hi ho sakta hai.');
+ if(e.t=='W'||e.t=='H'||e.t=='L'||e.t=='P'){const lim={W:[300,6000],H:[300,3000],L:[0,1200],P:[0,300]}[e.t];if(v<lim[0]||v>lim[1])return er('Ye naap '+fmtU(lim[0])+' se '+fmtU(lim[1])+' ke beech rakho.');change(()=>{S[e.t]=v},false);fillInputs();return true}
+ if(e.t=='sw'){const ss=S.secs,i=e.i,k=i<ss.length-1?i+1:i-1,tot=M.secX[i].w+M.secX[k].w;if(v<250||tot-v<250)return er('Ye section '+fmtU(250)+' se '+fmtU(tot-250)+' ke beech hi ho sakta hai.');
   change(()=>{const a=ss[i],b=ss[k],out=ss.filter((s,q)=>q!=i&&q!=k&&!s.w).length,w2=Math.round(tot-v);if(out||(a.w&&b.w)){a.w=v;b.w=w2}else if(!b.w)a.w=v;else{a.w=0;b.w=w2}cur=i},false);return true}
- if(e.t=='rod'){const it=S.secs[e.i].items[e.j];if(v<250||v>it._h-40)return er('Rod khane ke tale se 250 se '+(it._h-40)+' mm ke beech rakho.');change(()=>{it.r=it._h-v;cur=e.i},false);return true}
+ if(e.t=='rod'){const it=S.secs[e.i].items[e.j];if(v<250||v>it._h-40)return er('Rod khane ke tale se '+fmtU(250)+' se '+fmtU(it._h-40)+' ke beech rakho.');change(()=>{it.r=it._h-v;cur=e.i},false);return true}
  if(e.t=='it'){const its=S.secs[e.i].items,n=its.length-1,mn=k=>its[k].k=='D'?120:100,j=e.j,dl=v-its[j]._h;
-  if(v<mn(j))return er('Kam se kam '+mn(j)+' mm rakho.');
-  if(j==n){if(n==0)return er('Ye khana poori oonchai leta hai. Bahar ki oonchai badlo.');const pv=its[n-1]._h-dl;if(pv<mn(n-1))return er('Neeche jagah nahin bachi, sabse zyada '+(its[j]._h+its[n-1]._h-mn(n-1))+' mm ho sakta hai.');change(()=>{its[n-1].h=pv;cur=e.i},false);return true}
-  const nx=its[j+1]._h-dl;if(nx<mn(j+1))return er('Upar jagah nahin bachi, sabse zyada '+(its[j]._h+its[j+1]._h-mn(j+1))+' mm ho sakta hai.');
+  if(v<mn(j))return er('Kam se kam '+fmtU(mn(j))+' rakho.');
+  if(j==n){if(n==0)return er('Ye khana poori oonchai leta hai. Bahar ki oonchai badlo.');const pv=its[n-1]._h-dl;if(pv<mn(n-1))return er('Neeche jagah nahin bachi, sabse zyada '+fmtU(its[j]._h+its[n-1]._h-mn(n-1))+' ho sakta hai.');change(()=>{its[n-1].h=pv;cur=e.i},false);return true}
+  const nx=its[j+1]._h-dl;if(nx<mn(j+1))return er('Upar jagah nahin bachi, sabse zyada '+fmtU(its[j]._h+its[j+1]._h-mn(j+1))+' ho sakta hai.');
   change(()=>{its[j].h=v;if(j+1!=n)its[j+1].h=nx;cur=e.i},false);return true}
 }
 function toast(m){const c=$('cap');c.textContent=m;c.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>c.classList.remove('show'),2600)}
 $('dims').addEventListener('dblclick',e=>{const el=e.target.closest('div.e');if(!el||VIEWER||el.querySelector('input'))return;e.preventDefault();const o=DIMS[+el.dataset.q];if(!o)return;
- const old=o.txt;el.innerHTML='<input type="number" step="10" value="'+old+'" aria-label="Naya naap">';const inp=el.firstChild;inp.focus();inp.select();let done=false;
- const end=ok=>{if(done)return;done=true;if(ok&&+inp.value!=+old){if(dimApply(o,parseInt(inp.value,10)))return}el.textContent=old};
+ const old=o.txt;el.innerHTML='<input type="text" inputmode="decimal" value="'+old.replace(/"/g,'&quot;')+'" aria-label="Naya naap">';const inp=el.firstChild;inp.focus();inp.select();let done=false;
+ const end=ok=>{if(done)return;done=true;if(ok&&inp.value.trim()!=old){if(dimApply(o,Math.round(parseL(inp.value))))return}el.textContent=old};
  inp.addEventListener('keydown',k=>{if(k.key=='Enter')end(true);if(k.key=='Escape')end(false)});inp.addEventListener('blur',()=>end(true))});
 $('dims').addEventListener('pointerdown',e=>e.stopPropagation());
 
@@ -701,25 +817,29 @@ function drawElev(ctx,Wp,Hp,d,m,withShut,ink){
  const wood='#E6D2B0';
  if(withShut){
   rect(0,d.W,0,HT,wood);
-  m.cut.filter(p=>p.kind=='shut').forEach(p=>{const [x0,x1,y0,y1]=p.box;rect(x0,x1,y0,y1,'#9A6B48');ctx.fillStyle='#fff';ctx.fillText(p.code,X((x0+x1)/2),Y((y0+y1)/2));
-   ctx.fillStyle='#ddd';const hx=p.name.endsWith('A')?x1-40:x0+40,hy=p.loft?y0+60:y0+Math.min(1150,(y1-y0)/2);ctx.fillRect(X(hx)-2,Y(hy),4,Math.min(140,(y1-y0)*.4)*sc)});
-  if(!m.cut.some(p=>p.kind=='shut'))m.cut.filter(p=>p.step<4).forEach(p=>{const [x0,x1,y0,y1]=p.box;rect(x0,x1,y0,y1,wood)});
+  if(d.door=='S'){rect(0,d.W,d.H-45,d.H,'#9AA3AD');rect(0,d.W,d.P,d.P+12,'#9AA3AD')}
+  m.doors.slice().sort((a,b)=>(a.sl||a.g?1:0)-(b.sl||b.g?1:0)).forEach((o,q)=>{const [x0,x1,y0,y1]=o.box,nm=o.name||'';
+   if(o.g){rect(x0,x1,y0,y1,'#B9BFC6');const pw=m.PW;rect(x0+pw,x1-pw,y0+pw,y1-pw,'#D6EAF2')}else rect(x0,x1,y0,y1,'#9A6B48');
+   ctx.fillStyle=o.g?'#1F2A37':'#fff';ctx.fillText(o.code||'',X((x0+x1)/2),Y((y0+y1)/2));
+   if(d.door=='S'&&!o.loft){ctx.fillStyle=o.g?'#5D6B78':'#ddd';const hx=/ 1( |$)/.test(nm)?x1-50:x0+50;ctx.fillRect(X(hx)-2,Y(y0+1100),4,Math.min(300,(y1-y0)*.2)*sc);return}
+   ctx.fillStyle=o.g?'#5D6B78':'#ddd';const hx=/A( |\(|$)/.test(nm)?x1-40:x0+40,hy=o.loft?y0+60:y0+Math.min(1150,(y1-y0)/2);ctx.fillRect(X(hx)-2,Y(hy),4,Math.min(140,(y1-y0)*.4)*sc)});
+  if(!m.doors.length)m.cut.filter(p=>p.step<4).forEach(p=>{const [x0,x1,y0,y1]=p.box;rect(x0,x1,y0,y1,wood)});
  }else{
-  rect(0,d.W,0,HT,'#F6EEDF');if(d.L){ctx.fillStyle=ink;ctx.fillText('Loft '+d.L,X((m.secX[0].x0+m.secX[0].x1)/2),Y(d.H+d.L/2))}
+  rect(0,d.W,0,HT,'#F6EEDF');if(d.L){ctx.fillStyle=ink;ctx.fillText('Loft '+fmtL(d.L),X((m.secX[0].x0+m.secX[0].x1)/2),Y(d.H+d.L/2))}
   m.cut.forEach(p=>{const [x0,x1,y0,y1]=p.box;if(['bot','pl','sL','sR','top','par','sh'].includes(p.kind))rect(x0,x1,y0,y1,wood);if(p.kind=='df'){rect(x0,x1,y0,y1,'#F1E3C8');ctx.fillStyle='#7a5a3a';ctx.fillRect(X((x0+x1)/2)-14,Y(y1-30),28,4)}});
-  m.ps.filter(p=>p.hw).forEach(p=>{const [x0,x1,y0]=p.box;ctx.save();ctx.lineWidth=Math.max(2,Wp/260);ctx.strokeStyle='#5D6B78';ctx.beginPath();ctx.moveTo(X(x0),Y(y0));ctx.lineTo(X(x1),Y(y0));ctx.stroke();ctx.restore()});
+  m.ps.filter(p=>p.kind=='rod').forEach(p=>{const [x0,x1,y0]=p.box;ctx.save();ctx.lineWidth=Math.max(2,Wp/260);ctx.strokeStyle='#5D6B78';ctx.beginPath();ctx.moveTo(X(x0),Y(y0));ctx.lineTo(X(x1),Y(y0));ctx.stroke();ctx.restore()});
   d.secs.forEach((s,i)=>{const sx=m.secX[i];let y=d.P+d.t;s.items.forEach((it,j)=>{const h=it._h,cy=y+h/2;ctx.fillStyle=ink;
-    const lab=(it.k=='D'?'Drawer ':it.k=='R'?'Hanging ':'')+h;if(h*sc>fs*1.2)ctx.fillText(lab,X((sx.x0+sx.x1)/2),Y(it.k=='R'?y+h-70-h*.25:cy));
+    const lab=(it.a&&ACC[it.a]?ACC[it.a].n+' ':it.k=='D'?'Drawer ':it.k=='R'?'Hanging ':'')+fmtL(h);if(h*sc>fs*1.2)ctx.fillText(lab,X((sx.x0+sx.x1)/2),Y(it.k=='R'?y+h-70-h*.25:cy));
     y+=h+((j<s.items.length-1&&!(it.k=='D'&&s.items[j+1].k=='D'))?d.t:0)})});
  }
  // dimensions
  ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.lineWidth=Math.max(1,Wp/900);
  const dimH=(x0,x1,y,txt)=>{ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.moveTo(x0,y-5);ctx.lineTo(x0,y+5);ctx.moveTo(x1,y-5);ctx.lineTo(x1,y+5);ctx.stroke();ctx.fillStyle=ink;ctx.fillText(txt,(x0+x1)/2,y-fs*.7)};
- dimH(X(0),X(d.W),Y(HT)-fs*1.6,d.W+'');
- if(!withShut)d.secs.forEach((s,i)=>{const sx=m.secX[i];dimH(X(sx.x0),X(sx.x1),Y(0)+fs*1.9,Math.round(sx.w)+'')});
- else ctx.fillText('Gehrai '+d.D+' · Skirting '+d.P,X(d.W/2),Y(0)+fs*1.6);
+ dimH(X(0),X(d.W),Y(HT)-fs*1.6,fmtL(d.W));
+ if(!withShut)d.secs.forEach((s,i)=>{const sx=m.secX[i];dimH(X(sx.x0),X(sx.x1),Y(0)+fs*1.9,fmtL(sx.w))});
+ else ctx.fillText('Gehrai '+fmtL(d.D)+' · Skirting '+fmtL(d.P)+(UNIT=='mm'?' mm':''),X(d.W/2),Y(0)+fs*1.6);
  const vx=X(0)-fs*1.6;ctx.beginPath();ctx.moveTo(vx,Y(0));ctx.lineTo(vx,Y(HT));ctx.moveTo(vx-5,Y(0));ctx.lineTo(vx+5,Y(0));ctx.moveTo(vx-5,Y(HT));ctx.lineTo(vx+5,Y(HT));if(d.L){ctx.moveTo(vx-5,Y(d.H));ctx.lineTo(vx+5,Y(d.H))}ctx.stroke();
- ctx.save();ctx.translate(vx-fs*.7,Y(d.H/2));ctx.rotate(-Math.PI/2);ctx.fillText(d.H+'',0,0);ctx.restore();if(d.L){ctx.save();ctx.translate(vx-fs*.7,Y(d.H+d.L/2));ctx.rotate(-Math.PI/2);ctx.fillText(d.L+'',0,0);ctx.restore()}
+ ctx.save();ctx.translate(vx-fs*.7,Y(d.H/2));ctx.rotate(-Math.PI/2);ctx.fillText(fmtL(d.H),0,0);ctx.restore();if(d.L){ctx.save();ctx.translate(vx-fs*.7,Y(d.H+d.L/2));ctx.rotate(-Math.PI/2);ctx.fillText(fmtL(d.L),0,0);ctx.restore()}
  ctx.font='600 '+Math.round(fs*1.1)+'px Mukta, sans-serif';ctx.textAlign='left';ctx.fillText(withShut?'Shutter ke saath':'Andar ka batwara',fs*.6,fs*1.1);
 }
 function drawSheet(ctx,Wp,s,ink,idx){
@@ -742,7 +862,7 @@ function rebuild(anim){if(VIEWER&&$('jobh'))$('jobh').textContent='Job '+S.code+
  scene3d(M,S,anim);
  const t18=NEST.sheets.filter(s=>s.T==S.t).length,tb=NEST.sheets.filter(s=>s.T==S.b).length;
  $('sum').innerHTML=[[M.cut.length,'Piece'],[t18,S.t+' mm sheet'],[tb,S.b+' mm sheet'],[Math.round(NEST.waste*100)+'%','Lagbhag barbaadi'],[HW.edgeM,'Meter Edge band']].map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join('');
- $('warn').innerHTML=M.warn.map(w=>'<span>'+esc(w)+'</span>').join('');
+ $('warn').innerHTML=M.block.map(w=>'<span style="background:#C0392B;color:#fff">⛔ '+esc(w)+'</span>').join('')+M.warn.map(w=>'<span>'+esc(w)+'</span>').join('');
  dirty={send:1,draw:1,cut:1,sheet:1,qr:1,hw:1,boq:1};renderTab();
  if(sel)showPick();else $('pick').classList.remove('show');
  if(document.body.classList.contains('scan'))renderScan();
@@ -750,17 +870,17 @@ function rebuild(anim){if(VIEWER&&$('jobh'))$('jobh').textContent='Job '+S.code+
 }
 function renderTab(){
  if(!dirty[tab])return;dirty[tab]=0;const ink=inkOf();
- if(tab=='send'){const u=linkFor(S,null);$('sendQR').innerHTML=qrSvg(qrOf(u));$('sendId').textContent=S.code;$('sendInfo').textContent=(S.job||'Bina naam')+' · wardrobe '+S.no+' · '+S.W+' × '+S.H+' × '+S.D+' mm · '+M.cut.length+' piece';$('sWa').href='https://wa.me/?text='+encodeURIComponent('Tivanta job '+S.code+(S.job?' ('+S.job+')':'')+' · wardrobe '+S.no+'\n'+u)}
+ if(tab=='send'){const u=linkFor(S,null);$('sendQR').innerHTML=qrSvg(qrOf(u));$('sendId').textContent=S.code;$('sendInfo').textContent=(S.job||'Bina naam')+' · wardrobe '+S.no+' · Revision '+(S.rev||1)+' · '+fmtU(S.W)+' × '+fmtU(S.H)+' × '+fmtU(S.D)+' · '+M.cut.length+' piece';$('sWa').href='https://wa.me/?text='+encodeURIComponent('Tivanta job '+S.code+(S.job?' ('+S.job+')':'')+' · wardrobe '+S.no+'\n'+u)}
  if(tab=='draw'){[['cIn',0],['cSh',1]].forEach(([id,ws])=>{const c=$(id),w=c.clientWidth||600,dp=Math.min(devicePixelRatio,2);c.width=w*dp;c.height=w*dp*(ws?1:1)*((S.H+(S.L||0))/S.W>1.3?1.25:.95);c.style.height='auto';const x=c.getContext('2d');x.scale(dp,dp);drawElev(x,w,c.height/dp,S,M,ws,ink)})}
- if(tab=='cut'){$('cutT').innerHTML='<thead><tr><th>Number</th><th>Naam</th><th>Lambai</th><th>Chaudai</th><th>Motai</th><th>Edge band</th><th>Kahan lagega</th></tr></thead><tbody>'+M.cut.map(p=>'<tr data-i="'+p.i+'"'+(p.i==sel?' class="sel"':'')+'><td class="code">'+p.code+'</td><td>'+esc(p.name)+'</td><td class="n">'+p.L+'</td><td class="n">'+p.W+'</td><td class="n">'+p.T+'</td><td>'+EDGE[p.edge]+'</td><td>'+esc(p.where)+'</td></tr>').join('')+'</tbody>'}
+ if(tab=='cut'){$('cutT').innerHTML='<thead><tr><th>Number</th><th>Naam</th><th>Lambai</th><th>Chaudai</th><th>Motai</th><th>Edge band</th><th>Kahan lagega</th></tr></thead><tbody>'+M.cut.map(p=>'<tr data-i="'+p.i+'"'+(p.i==sel?' class="sel"':'')+'><td class="code">'+p.code+'</td><td>'+esc(p.name)+'</td><td class="n">'+p.L+'</td><td class="n">'+p.W+'</td><td class="n">'+p.T+'</td><td>'+EDGE[p.edge]+(p.edge?' ('+p.eb+' mm)':'')+(p.fL!=p.L?'<br><small>Patti ke baad '+p.fL+' × '+p.fW+'</small>':'')+(p.gr?'<br><small>⟷ Grain lock</small>':'')+'</td><td>'+esc(p.where)+'</td></tr>').join('')+'</tbody>';$('profBox').innerHTML=profHTML(M)}
  if(tab=='sheet'){const box=$('sheets');box.innerHTML=NEST.sheets.map((s,i)=>'<div><h4>Sheet '+(i+1)+' · '+s.T+' mm · '+s.parts.length+' piece</h4><canvas data-s="'+i+'"></canvas></div>').join('');
   box.querySelectorAll('canvas').forEach(c=>{const s=NEST.sheets[+c.dataset.s],w=c.clientWidth||460,dp=Math.min(devicePixelRatio,2);c.width=w*dp;c.height=(w*.5+w*.04)*dp;const x=c.getContext('2d');x.scale(dp,dp);drawSheet(x,w,s,ink)})}
- if(tab=='qr'){$('stk').innerHTML=M.cut.map(p=>'<button class="sk" data-i="'+p.i+'">'+qrSvg(qrOf(linkFor(S,p)))+'<span><img src="'+LOGO+'" alt="" style="height:12px;display:block;margin-bottom:4px"><b>'+p.code+'</b><small style="font-weight:600;color:#1F2A37">'+esc(p.name)+'</small><small>'+p.L+' × '+p.W+' × '+p.T+' · Edge band: '+EDGE[p.edge]+'</small><small>Step '+(p.step+1)+'/'+STEPS.length+' · '+esc(S.job)+'</small></span></button>').join('')}
+ if(tab=='qr'){$('stk').innerHTML=M.cut.map(p=>'<button class="sk" data-i="'+p.i+'">'+qrSvg(qrOf(linkFor(S,p)))+'<span><img src="'+LOGO+'" alt="" style="height:12px;display:block;margin-bottom:4px"><b>'+p.code+'</b><small style="font-weight:600;color:#1F2A37">'+esc(p.name)+'</small><small>Kaat: '+p.L+' × '+p.W+' × '+p.T+(p.fL!=p.L?' (taiyaar '+p.fL+' × '+p.fW+')':'')+' · Edge band: '+EDGE[p.edge]+'</small><small>Step '+(p.step+1)+'/'+STEPS.length+' · '+esc(S.job)+'</small></span></button>').join('')}
  if(tab=='boq'){const B=boq(M,S,NEST,HW);
-  $('boqCtl').innerHTML=VIEWER?'<span><b>Board:</b> '+B.mat+'</span><span><b>Barbaadi:</b> '+B.w+'%</span>':'<label style="display:flex;gap:6px;align-items:center">Board <select id="bMat">'+Object.keys(MATS).map(k=>'<option value="'+k+'"'+((S.mat||'P')==k?' selected':'')+'>'+MATS[k]+'</option>').join('')+'</select></label><label style="display:flex;gap:6px;align-items:center">Barbaadi % <input id="bWst" type="number" min="0" max="40" step="1" value="'+B.w+'" style="width:70px"></label>';
+  $('boqCtl').innerHTML=VIEWER?'<span><b>Board:</b> '+B.mat+'</span><span><b>Barbaadi:</b> '+B.w+'%</span>':'<label style="display:flex;gap:6px;align-items:center">Board <select id="bMat">'+Object.keys(MATS).map(k=>'<option value="'+k+'"'+((S.mat||'P')==k?' selected':'')+'>'+MATS[k]+'</option>').join('')+'</select></label><label style="display:flex;gap:6px;align-items:center">Barbaadi % <input id="bWst" type="number" min="0" max="40" step="1" value="'+B.w+'" style="width:70px"></label><label style="display:flex;gap:6px;align-items:center"><input id="bGr" type="checkbox"'+(S.gr?' checked':'')+'> Grain lock (woodgrain laminate: Shutter, Side, Drawer front ghumenge nahin)</label>';
   const sec=(t,rows)=>'<tr><th colspan="3" style="background:var(--te);color:#fff">'+t+'</th></tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+r[2]+'</td></tr>').join('');
-  $('boqT').innerHTML='<thead><tr><th>Saamaan</th><th>Ginti</th><th>Note</th></tr></thead><tbody>'+sec('Board',B.board)+sec('Laminate',B.lam)+sec('Hardware',B.hw)+'</tbody>';
-  if(!VIEWER){$('bMat').onchange=e=>{change(()=>{S.mat=e.target.value},false,false);renderTab()};$('bWst').onchange=e=>{const v=parseInt(e.target.value,10);if(isNaN(v))return;change(()=>{S.wst=clamp(v,0,40)},false,false);renderTab()}}}
+  $('boqT').innerHTML='<thead><tr><th>Saamaan</th><th>Ginti</th><th>Note</th></tr></thead><tbody>'+sec('Board',B.board)+sec('Laminate',B.lam)+(B.gp.length?sec('Glass profile shutter',B.gp):'')+sec('Hardware',B.hw)+'</tbody>';
+  if(!VIEWER){$('bMat').onchange=e=>{change(()=>{S.mat=e.target.value},false,false);renderTab()};$('bGr').onchange=e=>{change(()=>{if(e.target.checked)S.gr=1;else delete S.gr},false,false);renderTab()};$('bWst').onchange=e=>{const v=parseInt(e.target.value,10);if(isNaN(v))return;change(()=>{S.wst=clamp(v,0,40)},false,false);renderTab()}}}
  if(tab=='hw'){$('hwT').innerHTML='<thead><tr><th>Saamaan</th><th>Ginti</th><th>Note</th></tr></thead><tbody>'+HW.rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+r[2]+'</td></tr>').join('')+'</tbody>';
   $('order').innerHTML=STEPS.map((s,i)=>{const c=M.cut.filter(p=>p.step==i);return c.length?'<li><b>'+s+'</b>: '+c.map(p=>p.code).join(', ')+'</li>':''}).join('')}
 }
@@ -800,44 +920,58 @@ function openQR(p){
 }
 
 /* ---------- side panel ---------- */
-function fillInputs(){if(VIEWER)return;S.L=S.L||0;['job','code','no','W','H','D','P','L','t','b'].forEach(k=>$(k).value=S[k]);secPanel()}
+function fillInputs(){if(VIEWER)return;S.L=S.L||0;['job','code','no','t','b'].forEach(k=>$(k).value=S[k]);['W','H','D','P','L'].forEach(k=>$(k).value=fmtL(S[k]));if($('unit'))$('unit').value=UNIT;doorUI();secPanel()}
+function doorUI(){if(VIEWER||!$('doorSeg'))return;const sl=S.door=='S';$('doorSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.door=='S')==sl));$('slN').hidden=$('slG').hidden=!sl;$('sn').value=S.sn||0;$('sgl').value=S.sgl?1:0;$('pw').value=S.pw==20?20:45;$('gd').value=S.gd||'';$('gd').placeholder=(S.pw==20?26:70)+' (apne-aap)'}
 function secPanel(){
  cur=Math.min(cur,S.secs.length-1);
  $('secTabs').innerHTML=S.secs.map((s,i)=>'<button data-s="'+i+'" class="'+(i==cur?'on':'')+'">Section '+(i+1)+'</button>').join('');
  const s=S.secs[cur],its=s.items;
- $('secEd').innerHTML='<h2>Section '+(cur+1)+'</h2><div class="g2"><div><label for="sw">Chaudai (0 = auto)</label><input id="sw" type="number" step="10" value="'+s.w+'"></div><div><label>Shutter</label><div class="seg">'+[0,1,2].map(n=>'<button data-sh="'+n+'" class="'+(s.sh==n?'on':'')+'">'+n+'</button>').join('')+'</div></div></div>'+
- '<label style="margin-top:10px">Andar ka hissa (Upar se neeche)</label><div class="items">'+its.map((it,j)=>({it,j})).reverse().map(({it,j})=>'<div class="it"><span class="ic k-'+it.k+'">'+KN[it.k][0]+'</span><select data-k="'+j+'" aria-label="Kism">'+'DFR'.split('').map(k=>'<option value="'+k+'"'+(k==it.k?' selected':'')+'>'+KN[k]+'</option>').join('')+'</select>'+(j==its.length-1?'<span class="auto">Baaki '+(it._h??'')+'</span>':'<input type="number" step="10" data-h="'+j+'" value="'+it.h+'" aria-label="Oonchai">')+'<button data-up="'+j+'" aria-label="Upar">↑</button><button data-dn="'+j+'" aria-label="Neeche">↓</button><button data-rm="'+j+'" aria-label="Hatao">✕</button></div>').join('')+'</div>'+
- '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. 3D mein neele naap par double-click karke seedha naya naap likho (jaise AutoCAD mein). Hanger rod ko mouse se upar-neeche khiskao, aur kisi khane par double-click karke rod lagao ya hatao. Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
+ $('secEd').innerHTML='<h2>Section '+(cur+1)+'</h2><div class="g2"><div><label for="sw">Chaudai (khaali = auto)</label><input id="sw" type="text" inputmode="decimal" placeholder="auto '+fmtL(M?M.secX[cur].w:0)+'" value="'+(s.w?fmtL(s.w):'')+'"></div>'+(S.door=='S'?'<div><label>Shutter</label><p class="note" style="margin:4px 0 0">Sliding poori wardrobe par (upar se badlo)</p></div></div>':'<div><label>Shutter</label><div class="seg">'+[0,1,2].map(n=>'<button data-sh="'+n+'" class="'+(s.sh==n?'on':'')+'">'+n+'</button>').join('')+'</div></div></div>'+(s.sh?'<div style="margin-top:6px"><label>Shutter kis cheez ka</label><div class="seg"><button data-gl="0" class="'+(s.g?'':'on')+'">Ply + laminate</button><button data-gl="1" class="'+(s.g?'on':'')+'">Glass profile</button></div></div>':''))+
+ '<label style="margin-top:10px">Andar ka hissa (Upar se neeche)</label><div class="items">'+its.map((it,j)=>({it,j})).reverse().map(({it,j})=>'<div class="it"><span class="ic k-'+it.k+'">'+KN[it.k][0]+'</span><select data-k="'+j+'" aria-label="Kism">'+'DFR'.split('').map(k=>'<option value="'+k+'"'+(k==it.k?' selected':'')+'>'+KN[k]+'</option>').join('')+'</select>'+(Object.keys(ACC).some(a=>ACC[a].k==it.k)?'<select data-a="'+j+'" aria-label="Accessory" style="max-width:120px"><option value="">Saada</option>'+Object.keys(ACC).filter(a=>ACC[a].k==it.k).map(a=>'<option value="'+a+'"'+(it.a==a?' selected':'')+'>'+ACC[a].n+'</option>').join('')+'</select>':'')+(j==its.length-1?'<span class="auto">Baaki '+(it._h!=null?fmtL(it._h):'')+'</span>':'<input type="text" inputmode="decimal" data-h="'+j+'" value="'+fmtL(it.h)+'" aria-label="Oonchai">')+'<button data-up="'+j+'" aria-label="Upar">↑</button><button data-dn="'+j+'" aria-label="Neeche">↓</button><button data-rm="'+j+'" aria-label="Hatao">✕</button></div>').join('')+'</div>'+
+ '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><label style="margin-top:12px">Accessories (button dabao, phir 3D mein khane par click karo)</label><div class="g3 accp">'+Object.keys(ACC).map(a=>'<button data-acc="'+a+'" class="'+(placing==a?'on':'')+'">'+ACC[a].n+'</button>').join('')+'</div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. 3D mein neele naap par double-click karke seedha naya naap likho (jaise AutoCAD mein). Hanger rod ko mouse se upar-neeche khiskao, aur kisi khane par double-click karke rod lagao ya hatao. Accessories mein se koi chuno aur 3D mein khane par click karo. Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
 }
 function newId(){const d=new Date(),ds=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),k='tivanta-seq-'+ds;let n;try{n=+(localStorage.getItem(k)||0)+1;localStorage.setItem(k,n)}catch(e){n=10+Math.floor(Math.random()*89)}return 'T'+ds+String(n).padStart(2,'0')}
-function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
+function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();if(S._ex&&!VIEWER){delete S._ex;S.rev=(S.rev||1)+1;setTimeout(()=>toast('Design badla: ab Revision '+S.rev+'. Factory ko naya PDF/sticker bhejna.'),50)}}
 function change(fn,anim=true,panel=true){push();fn();rebuild(anim);if(panel)secPanel()}
 let deb;
 $('panel').addEventListener('input',e=>{const el=e.target,k=el.id;
  clearTimeout(deb);deb=setTimeout(()=>{
-  if(['W','H','D','P','L','no'].includes(k)){const v=parseInt(el.value,10);if(isNaN(v))return;const lim={W:[300,6000],H:[300,3000],D:[250,900],P:[0,300],L:[0,1200],no:[1,20]}[k];push();S[k]=clamp(v,...lim);rebuild(false);secPanel()}
+  if(k=='no'){const v=parseInt(el.value,10);if(isNaN(v))return;push();S.no=clamp(v,1,20);rebuild(false);secPanel()}
   else if(k=='job'){S.job=el.value;save();dirty.qr=dirty.send=1;renderTab()}
   else if(k=='code'){S.code=el.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,10);save();dirty.qr=dirty.send=1;renderTab()}
-  else if(k=='sw'){const v=parseInt(el.value,10);push();S.secs[cur].w=isNaN(v)?0:clamp(v,0,3000);rebuild(false);refreshAuto()}
-  else if(el.dataset.h){const v=parseInt(el.value,10);if(isNaN(v))return;push();S.secs[cur].items[+el.dataset.h].h=clamp(v,0,3000);rebuild(false);refreshAuto()}
  },180)});
-function refreshAuto(){const a=document.querySelector('#secEd .auto');const its=S.secs[cur].items;if(a)a.textContent='Baaki '+its[its.length-1]._h}
+function refreshAuto(){const a=document.querySelector('#secEd .auto');const its=S.secs[cur].items;if(a)a.textContent='Baaki '+fmtL(its[its.length-1]._h)}
+const LIM={W:[300,6000],H:[300,3000],D:[250,900],P:[0,300],L:[0,1200]};
 $('panel').addEventListener('change',e=>{const el=e.target;
+ if(LIM[el.id]){const v=Math.round(parseL(el.value)),lim=LIM[el.id];if(isNaN(v)){toast('Naap samajh nahin aaya. Jaise 2400, 8\' ya 94.5" likho.');el.value=fmtL(S[el.id]);return}
+  if(v<lim[0]||v>lim[1])toast((el.id=='L'?'Loft':el.id=='P'?'Skirting':'Ye naap')+' '+fmtU(lim[0])+' se '+fmtU(lim[1])+' ke beech hona chahiye.');change(()=>{S[el.id]=clamp(v,...lim)},false);fillInputs();return}
+ if(el.id=='sn'){change(()=>{S.sn=+el.value||0});return}
+ if(el.id=='sgl'){change(()=>{S.sgl=+el.value?1:0});return}
+ if(el.id=='gd'){const v=parseInt(el.value,10);change(()=>{if(v>0)S.gd=clamp(v,1,200);else delete S.gd});doorUI();return}
+ if(el.id=='pw'){change(()=>{S.pw=+el.value==20?20:45});return}
+ if(el.id=='unit'){UNIT=el.value;try{localStorage.setItem('tivanta-unit',UNIT)}catch(x){}fillInputs();rebuild(false);toast('Ab naap '+UL[UNIT]+' mein dikhega (andar hisaab mm mein hi rehta hai)');return}
+ if(el.id=='sw'){const raw=el.value.trim(),v=raw===''||raw=='0'||/^auto$/i.test(raw)?0:Math.round(parseL(raw));if(isNaN(v)){toast('Naap samajh nahin aaya.');secPanel();return}change(()=>{S.secs[cur].w=v?clamp(v,150,3000):0},false);return}
+ if(el.dataset.h){const v=Math.round(parseL(el.value));if(isNaN(v)||v<60){toast('Sahi oonchai likho (kam se kam 60 mm).');secPanel();return}change(()=>{S.secs[cur].items[+el.dataset.h].h=clamp(v,60,3000)},false);return}
  if(el.id=='t'||el.id=='b')change(()=>S[el.id]=+el.value,false,false);
- else if(el.dataset.k)change(()=>S.secs[cur].items[+el.dataset.k].k=el.value);
+ else if(el.dataset.k)change(()=>{const it=S.secs[cur].items[+el.dataset.k];it.k=el.value;if(it.a&&ACC[it.a].k!=it.k)delete it.a});
+ else if(el.dataset.a!=null&&el.tagName=='SELECT')change(()=>{const it=S.secs[cur].items[+el.dataset.a];if(el.value)it.a=el.value;else delete it.a});
 });
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=S.secs[cur];
  if(d.s){cur=+d.s;secPanel()}
  else if(d.sh)change(()=>s.sh=+d.sh);
+ else if(d.door){change(()=>{if(d.door=='S')S.door='S';else delete S.door});doorUI();shut=true;syncTools&&syncTools();paint3d()}
+ else if(d.gl!=null)change(()=>{if(+d.gl)s.g=1;else delete s.g});
  else if(d.add)change(()=>{const it={k:d.add,h:{D:150,F:350,R:1000}[d.add]};if(d.add=='D')s.items.unshift(it);else s.items.splice(s.items.length-1,0,it)});
+ else if(d.acc){placing=placing==d.acc?null:d.acc;secPanel();if(placing)toast(ACC[placing].n+': ab 3D mein kisi khane par click karo');else toast('Rakhna band')}
  else if(d.rm){if(s.items.length>1)change(()=>s.items.splice(+d.rm,1))}
  else if(d.up){const j=+d.up;if(j<s.items.length-1)change(()=>{const a=s.items;[a[j],a[j+1]]=[a[j+1],a[j]];if(j+1==a.length-1){a[j].h=a[j+1].h||350}})}
  else if(d.dn){const j=+d.dn;if(j>0)change(()=>{const a=s.items;[a[j],a[j-1]]=[a[j-1],a[j]];if(j==a.length-1)a[j-1].h=a[j-1].h||350})}
  else if(b.id=='addSec'){if(S.secs.length<5)change(()=>{S.secs.push({w:0,sh:1,items:[{k:'F',h:350},{k:'F',h:350},{k:'F',h:0}]});cur=S.secs.length-1})}
  else if(b.id=='delSec'){if(S.secs.length>1)change(()=>{S.secs.splice(cur,1);cur=Math.max(0,cur-1)})}
+ else if(b.id=='openRecent'){const o=recentList()[+$('recent').value];const r=o&&dec(o.h);if(!r||r.bad){toast('Ye design khul nahin paaya');return}saveRecent();push();S={...r.d,job:o.job};cur=0;sel=0;fillInputs();rebuild(false);playBuild();toast(o.code+' · Wardrobe '+o.no+' khul gaya')}
  else if(b.id=='newId'){push();S.code=newId();fillInputs();rebuild(false)}
- else if(b.id=='newJob'){push();Object.assign(S,clone(PRESETS[0].d));S.job='';S.no=1;S.code=newId();cur=0;sel=0;fillInputs();rebuild(false);playBuild();$('job').focus()}
- else if(b.id=='usePre'){const p=PRESETS[+$('preset').value];push();Object.assign(S,clone(p.d));cur=0;sel=0;fillInputs();rebuild(false);playBuild();syncTools()}
+ else if(b.id=='newJob'){push();['door','sn','sgl','pw','rev','_ex'].forEach(k=>delete S[k]);Object.assign(S,clone(PRESETS[0].d));S.job='';S.no=1;S.code=newId();cur=0;sel=0;fillInputs();rebuild(false);playBuild();$('job').focus()}
+ else if(b.id=='usePre'){const p=PRESETS[+$('preset').value];push();['door','sn','sgl','pw'].forEach(k=>delete S[k]);Object.assign(S,clone(p.d));cur=0;sel=0;fillInputs();rebuild(false);playBuild();syncTools()}
 });
 $('preset').innerHTML=PRESETS.map((p,i)=>'<option value="'+i+'">'+p.n+'</option>').join('');
 function undo(){const s=hist.pop();if(!s)return;S=JSON.parse(s);fillInputs();rebuild(false)}
@@ -865,11 +999,17 @@ $('ideas').innerHTML=IDEAS.map(([c,t,h,p,s,u])=>'<div class="idea"><span class="
 /* ---------- downloads: stickers PDF, workshop PDF, CSV ---------- */
 let DL=null;
 function loadJsPDF(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function checkAll(){if(M.block&&M.block.length)return 'Rukiye: '+M.block[0]+' Pehle ye theek karo, phir PDF/sticker banenge.';
+ const ids=new Set(M.cut.map(p=>p.code));if(ids.size!=M.cut.length)return 'Milaan galat: do piece ka number ek jaisa hai.';
+ const nn=NEST.sheets.reduce((a,s)=>a+s.parts.length,0);if(nn!=M.cut.length)return 'Milaan galat: cutting list mein '+M.cut.length+' piece, sheet naksha mein '+nn+'.';
+ if(R3){const ks=new Set(R3.meshes.map(x=>x.userData.p.key));const miss=M.cut.find(p=>!ks.has(p.key));if(miss)return 'Milaan galat: '+miss.code+' 3D mein nahin hai.'}
+ return ''}
 async function saveFile(name,data,btn){
  const n=$('dlNote');
  if(!DL)DL={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return {status:'saved'}}};
+ if(!VIEWER){const bad=checkAll();if(bad){toast(bad);if(n)n.textContent=bad;return}}
  const old=btn.textContent;btn.textContent='Ban raha hai…';
- try{const d=await data();await DL.save({filename:name,data:d});btn.textContent='Save ho gaya ✓'}catch(e){btn.textContent=e&&e.code=='declined'?'Radd kiya':'Nahin hua, dobara dabao'}
+ try{const d=await data();await DL.save({filename:name,data:d});btn.textContent='Save ho gaya ✓';if(!VIEWER){S._ex=1;save()}}catch(e){btn.textContent=e&&e.code=='declined'?'Radd kiya':'Nahin hua, dobara dabao'}
  setTimeout(()=>btn.textContent=old,2600);
 }
 const fname=ext=>(S.code||'JOB')+'-W'+S.no+'-'+ext;
@@ -903,10 +1043,10 @@ async function stickerPDF(){
    const tx=ox+37*k;x.fillStyle='#000';x.textBaseline='alphabetic';x.textAlign='left';
    x.font='800 '+(11*k)+'px Mukta';x.fillText(p.code,tx,oy+12*k);
    x.font='800 '+(4.4*k)+'px Mukta';x.fillText(p.name,tx,oy+18.5*k,36*k);
-   x.font='400 '+(3.9*k)+'px Mukta';x.fillText(p.L+' × '+p.W+' × '+p.T+' mm',tx,oy+23.5*k,36*k);
-   x.fillText('Edge band: '+EDGE[p.edge],tx,oy+28*k,36*k);
+   x.font='400 '+(3.9*k)+'px Mukta';x.fillText('Kaat '+p.L+' × '+p.W+' × '+p.T+(p.fL!=p.L?' → '+p.fL+' × '+p.fW:''),tx,oy+23.5*k,36*k);
+   x.fillText('Edge band'+(p.edge?' '+p.eb+' mm':'')+': '+EDGE_S[p.edge],tx,oy+28*k,36*k);x.fillStyle=WCOL[(S.no-1)%WCOL.length];x.fillRect(ox,oy,2.2*k,38.1*k);x.fillStyle='#000';
    edgeDraw(x,p,ox+75*k,oy+10.5*k,21.5*k,15*k,k);x.fillStyle='#000';x.font='400 '+(2.6*k)+'px Mukta';x.textAlign='center';x.fillText('━ Edge band  ⟷ Grain',ox+85.7*k,oy+29*k);x.textAlign='left';
-   x.font='400 '+(3.3*k)+'px Mukta';x.fillText('Step '+(p.step+1)+'/'+STEPS.length+' · '+(S.job||'').slice(0,30),tx,oy+33*k,58*k);
+   x.font='400 '+(3.3*k)+'px Mukta';x.fillText('Step '+(p.step+1)+'/'+STEPS.length+' · W'+S.no+' · Rev '+(S.rev||1)+' · '+(S.job||'').slice(0,22),tx,oy+33*k,58*k);
    if(lg)x.drawImage(lg,ox+71*k,oy+3*k,25*k,25*k*200/1197)});
   if(pg)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
  }
@@ -917,21 +1057,25 @@ async function workPDF(){
  const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'}),k=6,c=document.createElement('canvas');c.width=210*k;c.height=297*k;const x=c.getContext('2d');let first=true;
  const page=()=>{if(!first)pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,297),pdf.addPage();first=false;x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';x.textAlign='left';x.textBaseline='alphabetic'};
  const lg=await logoImg();
- const head=t=>{x.font='800 '+(7*k)+'px Mukta';x.fillText(t,12*k,18*k);x.font='400 '+(3.6*k)+'px Mukta';x.fillText((S.job||'')+' · '+(S.code||'')+' · wardrobe '+S.no+' · '+S.W+' × '+S.H+' × '+S.D+' mm',12*k,25*k);if(lg)x.drawImage(lg,150*k,11*k,48*k,48*k*200/1197)};
+ const head=t=>{x.font='800 '+(7*k)+'px Mukta';x.fillText(t,12*k,18*k);x.font='400 '+(3.6*k)+'px Mukta';x.fillText((S.job||'')+' · '+(S.code||'')+' · wardrobe '+S.no+' · Rev '+(S.rev||1)+' · '+S.W+' × '+S.H+' × '+S.D+' mm',12*k,25*k);if(lg)x.drawImage(lg,150*k,11*k,48*k,48*k*200/1197)};
  page();head('Wardrobe drawing');
  x.save();x.translate(8*k,30*k);drawElev(x,110*k,150*k,S,M,0,'#1F2A37');x.restore();
  x.save();x.translate(116*k,30*k);drawElev(x,88*k,120*k,S,M,1,'#1F2A37');x.restore();
  qrDraw(x,qrOf(linkFor(S,null)),152*k,214*k,44*k);x.fillStyle='#000';x.font='800 '+(6*k)+'px Mukta';x.fillText(S.code,152*k,206*k);x.font='400 '+(3.2*k)+'px Mukta';x.fillText('Poora design: scan karo',152*k,264*k);
  x.font='400 '+(4*k)+'px Mukta';let yy=200;[[M.cut.length+' piece'],[NEST.sheets.map(s=>s.T).filter(t=>t==S.t).length+' sheet '+S.t+' mm, '+NEST.sheets.filter(s=>s.T==S.b).length+' sheet '+S.b+' mm'],['Lagbhag barbaadi '+Math.round(NEST.waste*100)+'%'],...HW.rows.map(r=>[r[0]+': '+r[1]])].forEach(([t])=>{x.fillText(t,14*k,yy*k);yy+=6.5});
- x.font='400 '+(3.4*k)+'px Mukta';M.warn.slice(0,4).forEach(w=>{x.fillText('⚠ '+w,14*k,yy*k);yy+=5.5});
+ x.font='400 '+(3.2*k)+'px Mukta';M.warn.slice(0,5).forEach(w=>{const ws=('⚠ '+w).split(' ');let ln='';ws.forEach(t=>{if(x.measureText(ln+t).width>132*k){x.fillText(ln,14*k,yy*k);yy+=4.6;ln='   '}ln+=t+' '});x.fillText(ln,14*k,yy*k);yy+=5.4});
  {page();head('Material ka hisaab (BOQ)');const B=boq(M,S,NEST,HW);let y=38;
-  [['Board',B.board],['Laminate (barbaadi '+B.w+'% joda)',B.lam],['Hardware',B.hw]].forEach(([t,rows])=>{x.fillStyle='#38473A';x.fillRect(12*k,(y-5)*k,186*k,7*k);x.fillStyle='#fff';x.font='800 '+(4*k)+'px Mukta';x.fillText(t,14*k,y*k);y+=9;x.fillStyle='#000';
+  [['Board',B.board],['Laminate (barbaadi '+B.w+'% joda)',B.lam],...(B.gp.length?[['Glass profile shutter',B.gp]]:[]),['Hardware',B.hw]].filter(r=>r[1].length).forEach(([t,rows])=>{x.fillStyle='#38473A';x.fillRect(12*k,(y-5)*k,186*k,7*k);x.fillStyle='#fff';x.font='800 '+(4*k)+'px Mukta';x.fillText(t,14*k,y*k);y+=9;x.fillStyle='#000';
    rows.forEach(r=>{x.font='600 '+(3.8*k)+'px Mukta';x.fillText(r[0],14*k,y*k,92*k);x.font='800 '+(3.8*k)+'px Mukta';x.fillText(r[1],108*k,y*k);x.font='400 '+(3*k)+'px Mukta';x.fillText(r[2],134*k,y*k,64*k);x.strokeStyle='#ddd';x.beginPath();x.moveTo(12*k,(y+2.2)*k);x.lineTo(198*k,(y+2.2)*k);x.stroke();y+=7.4});y+=5});
   x.font='400 '+(3.2*k)+'px Mukta';x.fillText('Board ki ginti cutting naksha se. Laminate area se, 8×4 sheet. Hinge/channel aam niyam se.',14*k,y*k)}
- const cols=[[12,'Number'],[30,'Naam'],[86,'Lambai'],[104,'Chaudai'],[122,'Motai'],[138,'Edge band'],[166,'Step']];
+ if(M.prof.length){page();head('Glass profile shutter');let y=38;const pc=[[12,'Number'],[30,'Naam'],[74,'Frame W × H'],[106,'Khadi'],[128,'Aadi'],[150,'Glass W × H']];x.font='800 '+(3.6*k)+'px Mukta';pc.forEach(([cx,t])=>x.fillText(t,cx*k,y*k));y+=6;
+  M.prof.forEach(p=>{x.font='400 '+(3.6*k)+'px Mukta';[p.code,p.name.slice(0,24),p.W+' × '+p.H,'2 × '+p.H,'2 × '+p.W,p.gw+' × '+p.gh].forEach((v,j)=>x.fillText(String(v),pc[j][0]*k,y*k));x.strokeStyle='#ddd';x.beginPath();x.moveTo(12*k,(y+2)*k);x.lineTo(198*k,(y+2)*k);x.stroke();y+=6.6});
+  const pb=profBars(M.prof);y+=4;x.font='600 '+(3.6*k)+'px Mukta';x.fillText('Profile '+M.PW+' mm, 3 meter lambi: '+pb.n+' piece. Kone 45° par. Glass = frame − '+M.GD+' mm.',12*k,y*k);y+=7;x.font='400 '+(3.3*k)+'px Mukta';
+  pb.bars.forEach((b,i)=>{if(y<285){x.fillText('Lambai '+(i+1)+': '+b.cuts.join(' + ')+'  (bacha '+Math.max(0,Math.round(b.left))+')',14*k,y*k);y+=5.6}})}
+ const cols=[[12,'Number'],[29,'Naam'],[80,'Kaat L'],[96,'Kaat W'],[112,'Motai'],[124,'Taiyaar'],[148,'Edge band'],[188,'Step']];
  const rows=M.cut;let i=0;
  while(i<rows.length){page();head('Cutting list');let y=36;x.font='800 '+(3.6*k)+'px Mukta';cols.forEach(([cx,t])=>x.fillText(t,cx*k,y*k));y+=6;x.font='400 '+(3.6*k)+'px Mukta';
-  while(i<rows.length&&y<285){const p=rows[i];[p.code,p.name.slice(0,30),p.L,p.W,p.T,EDGE[p.edge].replace(' Taraf',''),p.step+1].forEach((v,j)=>x.fillText(String(v),cols[j][0]*k,y*k));x.strokeStyle='#ddd';x.beginPath();x.moveTo(12*k,(y+2)*k);x.lineTo(198*k,(y+2)*k);x.stroke();y+=6.6;i++}}
+  while(i<rows.length&&y<285){const p=rows[i];[p.code,p.name.slice(0,28),p.L,p.W,p.T,p.fL!=p.L?p.fL+'×'+p.fW:'-',(p.edge?p.eb+' · ':'')+EDGE_S[p.edge],p.step+1].forEach((v,j)=>x.fillText(String(v),cols[j][0]*k,y*k));x.strokeStyle='#ddd';x.beginPath();x.moveTo(12*k,(y+2)*k);x.lineTo(198*k,(y+2)*k);x.stroke();y+=6.6;i++}}
  for(let s=0;s<NEST.sheets.length;s+=2){page();head('Sheet ka naksha');[0,1].forEach(o=>{const sh=NEST.sheets[s+o];if(!sh)return;x.save();x.translate(10*k,(34+o*128)*k);x.font='800 '+(4.4*k)+'px Mukta';x.fillStyle='#000';x.fillText('Sheet '+(s+o+1)+' · '+sh.T+' mm · 2440 × 1220',2*k,0);x.translate(0,4*k);drawSheet(x,190*k,sh,'#333');x.restore()})}
  pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,297);
  return pdf.output('arraybuffer');
@@ -949,11 +1093,11 @@ window.claude?.use?.('downloads').then(d=>{DL=d}).catch(()=>{});
 function renderScan(){
  const p=M.cut.find(q=>q.i==sel);const n=M.cut.length;
  if(!p){$('scanbox').innerHTML='<p>Ye piece is design mein nahin mila.</p>';$('scantop').innerHTML='';return}
- $('scantop').innerHTML='<div class="sz"><div class="c">'+p.code+' · '+esc(p.name)+'</div><div class="d">'+p.L+' × '+p.W+' <small style="font-size:18px">× '+p.T+' mm</small></div><div class="pt">Edge band: '+EDGE[p.edge]+'</div><button id="sSay" class="pri">🔊 Bol kar batao</button></div>'+edgeSvg(p);
+ $('scantop').innerHTML='<div class="sz"><div class="c">'+p.code+' · '+esc(p.name)+'</div><div class="d">'+p.L+' × '+p.W+' <small style="font-size:18px">× '+p.T+' mm</small></div><div class="pt">Edge band'+(p.edge?' '+p.eb+' mm':'')+': '+EDGE[p.edge]+(p.fL!=p.L?' · Patti ke baad '+p.fL+' × '+p.fW:'')+'</div><button id="sSay" class="pri">🔊 Bol kar batao</button></div>'+edgeSvg(p);
  $('sSay').onclick=()=>speakPiece(p);
  const before=STEPS.slice(0,p.step).join(' → ');
  $('scanbox').innerHTML='<div class="big">'+p.code+'</div><div class="nm">'+esc(p.name)+'</div>'+
- '<dl><dt>Size</dt><dd>'+p.L+' × '+p.W+' mm</dd><dt>Motai</dt><dd>'+p.T+' mm</dd><dt>Edge band</dt><dd>'+EDGE[p.edge]+'</dd><dt>Kahan</dt><dd>'+esc(p.where)+'</dd><dt>Job</dt><dd>'+esc(S.code)+' · wardrobe '+S.no+' · '+S.W+'×'+S.H+'×'+S.D+'</dd></dl>'+
+ '<dl><dt>Kaatne ka size</dt><dd>'+p.L+' × '+p.W+' mm</dd>'+(p.fL!=p.L?'<dt>Patti ke baad</dt><dd>'+p.fL+' × '+p.fW+' mm ('+p.eb+' mm Edge band)</dd>':'')+'<dt>Motai</dt><dd>'+p.T+' mm</dd><dt>Edge band</dt><dd>'+EDGE[p.edge]+'</dd><dt>Kahan</dt><dd>'+esc(p.where)+'</dd><dt>Job</dt><dd>'+esc(S.code)+' · wardrobe '+S.no+' · '+S.W+'×'+S.H+'×'+S.D+'</dd></dl>'+
  '<div style="font-weight:800">Step '+(p.step+1)+' / '+STEPS.length+': '+STEPS[p.step]+'</div><div class="steps">'+STEPS.map((s,i)=>'<span class="'+(i<p.step?'d':i==p.step?'c':'')+'"></span>').join('')+'</div>'+
  (before?'<p class="note">Isse pehle lag chuka ho: '+before+'</p>':'<p class="note">Ye sabse pehle lagne wala piece hai.</p>')+
  '<div class="row" style="margin-top:10px"><button id="sPrev">← Pichhla piece</button><button id="sNext">Agla piece →</button><button id="sFull">'+(VIEWER?'Poora job dekho':'Poora design kholo')+'</button></div>';
@@ -962,7 +1106,8 @@ function renderScan(){
  $('sFull').onclick=()=>{location.hash=VIEWER?enc(S):'';};
 }
 function route(first){
- const h=decodeURIComponent(location.hash.slice(1));const r=h?dec(h):null;
+ const h=decodeURIComponent(location.hash.slice(1));let r=h?dec(h):null;
+ if(r&&r.bad){r=null;setTimeout(()=>toast('Ye link kharab ya adhoora hai. QR dobara scan karo ya office se naya link mango.'),300);document.body.classList.remove('scan');if(VIEWER){document.body.classList.add('empty');if($('jobh'))$('jobh').textContent='Link kharab';return}}
  if(r&&r.piece){const keepJob=S.code==r.d.code?S.job:'';S={...r.d,job:keepJob||S.job};sel=r.piece;document.body.classList.add('scan');dAll=false;rot=true;expl=false;shut=false;fillInputs();rebuild(false);openId=selDrw();osc=!!openId;if(R3){R3.orb.rad=2.1;R3.orb.ph=.25}syncTools();window.scrollTo(0,0);return}
  document.body.classList.remove('scan');
  if(VIEWER){document.body.classList.toggle('empty',!r);if(!r){$('jobh').textContent='';return}S={...r.d,job:''};if(!first&&document.body.dataset.was=='scan'){rot=false}sel=0;rebuild(false);syncTools();return}
@@ -970,14 +1115,19 @@ function route(first){
  if(!first&&document.body.dataset.was=='scan'){rot=false;sel=0}
  fillInputs();rebuild(false);syncTools();
 }
+addEventListener('keydown',e=>{if(e.key=='Escape'&&placing){placing=null;secPanel();toast('Rakhna band')}});
 addEventListener('hashchange',()=>{document.body.dataset.was=document.body.classList.contains('scan')?'scan':'';route(false)});
 
 /* ---------- keep work between visits ---------- */
-function save(){if(VIEWER)return;try{localStorage.setItem('tivanta-wd-v1',JSON.stringify({S,tab}))}catch(e){}}
+let rcT;
+function save(){if(VIEWER)return;try{localStorage.setItem('tivanta-wd-v1',JSON.stringify({S,tab}))}catch(e){}clearTimeout(rcT);rcT=setTimeout(saveRecent,1500)}
+function recentList(){try{return JSON.parse(localStorage.getItem('tivanta-recent')||'[]')}catch(e){return []}}
+function saveRecent(){if(VIEWER)return;const k=S.code+'-'+S.no,l=recentList().filter(o=>o.k!=k);l.unshift({k,job:S.job||'',code:S.code,no:S.no,t:Date.now(),h:enc(S)});try{localStorage.setItem('tivanta-recent',JSON.stringify(l.slice(0,20)))}catch(e){}showRecent()}
+function showRecent(){const el=$('recent');if(!el)return;const l=recentList();el.innerHTML=l.length?l.map((o,i)=>{const d=new Date(o.t);return '<option value="'+i+'">'+esc(o.code)+' · W'+o.no+(o.job?' · '+esc(o.job.slice(0,24)):'')+' · '+d.getDate()+'/'+(d.getMonth()+1)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</option>'}).join(''):'<option value="">Abhi koi nahin</option>'}
 function start(data){
  if(!VIEWER)try{const o=data&&data.S?data:JSON.parse(localStorage.getItem('tivanta-wd-v1')||'null');if(o&&o.S&&o.S.secs){S=o.S;tab=o.tab||tab}}catch(e){}
  if(!VIEWER&&(!S.code||S.code=='TIV01'))S.code=newId();
- init3d();setTab(tab);route(true);
+ init3d();setTab(tab);route(true);showRecent();
  if(!document.body.classList.contains('scan')&&!document.body.classList.contains('empty'))setTimeout(playBuild,350);
 }
 window.claude?.hot?.snapshot?.(()=>({S,tab}));
