@@ -150,6 +150,7 @@ body.scan #scanbox{display:block;padding:14px 16px 28px;background:var(--card)}
 const LANG=(()=>{try{return localStorage.getItem('tivanta-lang')||'hi'}catch(e){return 'hi'}})();
 const TRX=[
  // long sentences first
+ [', (\\d+) khana open \\(bina shutter\\), baaki par Shutter',', $1 open compartment (no shutter), Shutters on the rest'],[', Loft mein (\\d+) Shelf',', $1 Shelf inside the Loft'],['Loft ke andar Shelf','Shelves inside the Loft'],['Loft mein section (\\d+), Loft ke neeche se (\\d+) mm par','In the loft, section $1, $2 mm from the loft bottom'],['Loft shelf','Loft shelf'],
  ['— poora naap samajh nahin aaya, andaaze se banaya hai: 3D mein naap check karke badlo','— could not read every dimension, so this is a best guess: check the sizes in 3D and correct them'],[', open khana \\(bina shutter\\)',', open compartment (no shutter)'],
  ['Pehle chaaron taraf (\\d+) mm trim\\. Aari ki kaat (\\d+) mm\\. Laal = abhi wali kaat, dhaaridaar = ho chuki\\.','First trim $1 mm on all four edges. Saw kerf $2 mm. Red = current cut, dashed = done.'],
  ['✂ Cutting mode \\(phone par kaat-kaat kar\\)','✂ Cutting mode (cut by cut on the phone)'],['✂ Kaatna shuru','✂ Start cutting'],['Band karo ✕','Close ✕'],['Kaat (\\d+) / (\\d+)','Cut $1 / $2'],
@@ -512,7 +513,7 @@ const hist=[];let WL=null,WI=0,JOBMP=true;
 
 const ck=x=>{let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))>>>0;return (h%1679616).toString(36).padStart(4,'0')};
 function enc(d){
- const a=['v2','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L);if(d.mat&&d.mat!='P')a.push('m'+d.mat);if(d.wst!=null&&d.wst!=10)a.push('x'+d.wst);if(d.sz&&!(d.sz[0]==2440&&d.sz[1]==1220))a.push('z'+d.sz[0]+'x'+d.sz[1]);if(d.door=='S')a.push('oS'+(d.sn||0)+(d.sgl?'g':''));if(d.pw&&d.pw!=45)a.push('f'+d.pw);if(d.lp&&d.lp!=12)a.push('e'+d.lp);if((d.gt&&d.gt!='C')||(d.gth&&d.gth!=5))a.push('y'+(d.gt||'C')+(d.gth||5));
+ const a=['v2','j'+(d.code||'X'),'n'+d.no,'w'+d.W,'h'+d.H,'d'+d.D,'t'+d.t,'b'+d.b,'p'+d.P];if(d.L)a.push('l'+d.L+(d.Ls?'s'+d.Ls:''));if(d.mat&&d.mat!='P')a.push('m'+d.mat);if(d.wst!=null&&d.wst!=10)a.push('x'+d.wst);if(d.sz&&!(d.sz[0]==2440&&d.sz[1]==1220))a.push('z'+d.sz[0]+'x'+d.sz[1]);if(d.door=='S')a.push('oS'+(d.sn||0)+(d.sgl?'g':''));if(d.pw&&d.pw!=45)a.push('f'+d.pw);if(d.lp&&d.lp!=12)a.push('e'+d.lp);if((d.gt&&d.gt!='C')||(d.gth&&d.gth!=5))a.push('y'+(d.gt||'C')+(d.gth||5));
  d.secs.forEach(s=>{a.push('S'+(s.w||'a')+'x'+(s.o?0:s.sh)+(s.g&&!s.o?'g':'')+(s.o?'o':''));s.items.forEach((it,j)=>a.push(it.k+(j==s.items.length-1?0:it.h)+(it.k=='R'&&it.r&&it.r!=70?'r'+it.r:'')+(it.a?'a'+it.a:'')+(it.l?'l'+it.l:'')+(it.k=='D'&&it.c>1?'c'+it.c:'')+(it.n?'n':'')))});
  if(d.gr)a.push('g1');if(d.gd)a.push('q'+d.gd);if(d.kf!=null&&d.kf!=4)a.push('K'+d.kf);if(d.tr!=null&&d.tr!=10)a.push('T'+d.tr);a.push('r'+(d.rev||1));
  const b=a.join('-');return b+'-k'+ck(b);
@@ -525,7 +526,7 @@ function dec(str){
   if(c=='j')d.code=v.replace(/[^A-Za-z0-9]/g,'').slice(0,10);
   else if(c=='n')d.no=clamp(n||1,1,20);
   else if(c=='w')d.W=clamp(n||0,300,6000);else if(c=='h')d.H=clamp(n||0,300,3000);else if(c=='d')d.D=clamp(n||0,250,900);
-  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l')d.L=clamp(n||0,0,1200);else if(c=='m'&&MATS[v])d.mat=v;else if(c=='x')d.wst=clamp(isNaN(n)?10:n,0,40);else if(c=='e')d.lp=LPS[n]?n:12;else if(c=='y'){if(GLT[v[0]]&&v[0]!='C')d.gt=v[0];const th=parseInt(v.slice(1),10);if(GTH.includes(th)&&th!=5)d.gth=th}else if(c=='z'){const m=v.split('x'),a=parseInt(m[0],10)||2440,b=parseInt(m[1],10)||1220;d.sz=[clamp(Math.max(a,b),600,3660),clamp(Math.min(a,b),300,1830)]}else if(c=='o'&&v[0]=='S'){d.door='S';d.sn=clamp(parseInt(v.slice(1),10)||0,0,4);if(d.sn==1)d.sn=2;if(/g/.test(v))d.sgl=1}else if(c=='f')d.pw=n==20||n==18?n:45;else if(c=='g')d.gr=1;else if(c=='q')d.gd=clamp(n||0,0,200);else if(c=='r')d.rev=clamp(n||1,1,999);
+  else if(c=='t')d.t=clamp(n||18,6,40);else if(c=='b')d.b=clamp(n||8,3,25);else if(c=='p')d.P=clamp(isNaN(n)?100:n,0,300);else if(c=='l'){d.L=clamp(n||0,0,1200);const lm=/s([1-4])/.exec(v);if(lm&&d.L)d.Ls=+lm[1]}else if(c=='m'&&MATS[v])d.mat=v;else if(c=='x')d.wst=clamp(isNaN(n)?10:n,0,40);else if(c=='e')d.lp=LPS[n]?n:12;else if(c=='y'){if(GLT[v[0]]&&v[0]!='C')d.gt=v[0];const th=parseInt(v.slice(1),10);if(GTH.includes(th)&&th!=5)d.gth=th}else if(c=='z'){const m=v.split('x'),a=parseInt(m[0],10)||2440,b=parseInt(m[1],10)||1220;d.sz=[clamp(Math.max(a,b),600,3660),clamp(Math.min(a,b),300,1830)]}else if(c=='o'&&v[0]=='S'){d.door='S';d.sn=clamp(parseInt(v.slice(1),10)||0,0,4);if(d.sn==1)d.sn=2;if(/g/.test(v))d.sgl=1}else if(c=='f')d.pw=n==20||n==18?n:45;else if(c=='g')d.gr=1;else if(c=='q')d.gd=clamp(n||0,0,200);else if(c=='r')d.rev=clamp(n||1,1,999);
   else if(c=='S'){const m=v.split('x');d.secs.push({w:m[0]=='a'?0:clamp(parseInt(m[0],10)||0,0,3000),sh:clamp(parseInt(m[1],10)||0,0,2),items:[]});if(/g/.test(m[1]||''))d.secs[d.secs.length-1].g=1;if(/o/.test(m[1]||'')){const q=d.secs[d.secs.length-1];q.o=1;q.sh=0;delete q.g}}
   else if('DFR'.includes(c)&&d.secs.length){const it={k:c,h:clamp(n||0,0,3000)},rm=/r(\d+)/.exec(v);if(c=='R'&&rm)it.r=clamp(+rm[1],30,2500);const am=/a([A-Z])/.exec(v);if(am&&ACC[am[1]]&&ACC[am[1]].k.includes(c))it.a=am[1];const lm=/l([hvb])/.exec(v);if(lm&&c!='D')it.l=lm[1];const cm=/c([2-4])/.exec(v);if(cm&&c=='D')it.c=+cm[1];if(/n/.test(v))it.n=1;d.secs[d.secs.length-1].items.push(it)}
   else if(c=='K')d.kf=clamp(isNaN(n)?4:n,0,10);else if(c=='T')d.tr=clamp(isNaN(n)?10:n,0,30);
@@ -636,6 +637,7 @@ function build(d){
   for(let i=0;i<n-1;i++)add(8,'par','Lpar'+i,'Loft partition '+(i+1),'Loft mein section '+(i+1)+' aur '+(i+2)+' ke beech',[secX[i].x1,secX[i].x1+t,y0+t,y1-t,b,D],LH-2*t,D-b,t,1,i);
   secX.forEach((s2,i)=>{const l=i==0?0:s2.x0-t/2,r=i==n-1?W:s2.x1+t/2,k2=Math.max(d.secs[i].sh,1),sw=(r-l)/k2;
    cells.push({sec:i,j:-1,k:'L',box:[s2.x0,s2.x1,y0+t,y1-t,b,D],w:R(s2.w),h:R(LH-2*t),d:R(D-b)});
+   const nLs=d.Ls||0,gap=(LH-2*t-nLs*t)/(nLs+1);for(let q=1;q<=nLs;q++){const ys=y0+t+gap*q+t*(q-1);add(8,'sh','Lsh'+i+'_'+q,'Loft shelf '+(i+1)+(nLs>1?'.'+q:''),'Loft mein section '+(i+1)+', Loft ke neeche se '+R(ys-y0)+' mm par',[s2.x0,s2.x1,ys,ys+t,b,D-10],s2.w,D-b-10,t,1,i)}
    add(8,'back','Lback'+i,'Loft back '+(i+1),'Loft mein section '+(i+1)+' ke peechhe',[l,r,y0,y1,0,b],LH,r-l,b,0,i);
    for(let k=0;k<k2;k++){add(8,'shut','Lu'+i+'_'+k,'Loft shutter '+(i+1)+(k2==2?(k?'B':'A'):''),'Loft, section '+(i+1)+' ka '+(k2==2?(k?'daayan ':'baayan '):'')+'Shutter',[l+k*sw+1.5,l+(k+1)*sw-1.5,y0+1.5,y1-1.5,D+2,D+2+t],LH-3,sw-3,t,4,i);hw.push(['hg',hingeN(LH-3,sw-3,0)]);hw.push(['hd',1]);doors.push({box:ps[ps.length-1].box,key:'Lu'+i+'_'+k,loft:1})}});
   ps.slice(st).forEach(p=>p.loft=1)}
@@ -1166,10 +1168,12 @@ function elevParse(T,sg,tSel){
   if(!items.length)items.push({k:'F',h:0});
   let bd=P+2*t;items.forEach((it,j)=>{bd+=it.h;if(j<items.length-1&&!(it.k=='D'&&items[j+1].k=='D'))bd+=t});body=Math.max(body,bd);
   items[items.length-1].h=0;const s0=nN&&!nX;if(s0)items.forEach(it=>delete it.n);return {w,sh:s0?0:we>650?2:1,items}});
+ // Loft ke andar shelf (poori chaudai ki double line)
+ let Ls=0;if(Lb)per.forEach(p=>{if(p.top<p.bv.length){const sl=shelvesIn(iv[p.i][0]+2,iv[p.i][1]-2,p.yb[p.top],p.yb[p.top+1]);Ls=Math.max(Ls,Math.min(3,sl.length))}});
  const L=Lb?Math.round(Lb+2*t):0;let H=Math.round(body),hn='';
  if(Hov&&Math.abs(Hov-(H+L))/(H+L)<.08){H=Math.round(Hov-L);hn=' Kul height '+fmtL(Hov,'ft')+' drawing se.'}
  const isFt=dims.some(o=>/['"]/.test(o.s));
- return {d:{W:Math.round(W),H,P:Math.round(P),L,t,secs},du:isFt?'ft':'mm',Wov,hn,cx:[cx0,cx1]}}
+ return {d:Object.assign({W:Math.round(W),H,P:Math.round(P),L,t,secs},Ls?{Ls}:{}),du:isFt?'ft':'mm',Wov,hn,cx:[cx0,cx1]}}
 function regionsAt(pg,gap){const vw=pg.vw,vh=pg.vh;if(!vw||!vh)return [];
  const sg=pg.segs.filter(s=>{const x0=Math.min(s[0],s[2]),x1=Math.max(s[0],s[2]),y0=Math.min(s[1],s[3]),y1=Math.max(s[1],s[3]);if(x1-x0>.6&&y1-y0>.6)return false;return x1-x0<vw*.5&&y1-y0<vh*.6&&x0>vw*.015&&x1<vw*.985&&y0>vh*.015&&y1<vh*.985});
  const grp=(arr,g)=>{arr.sort((a,b)=>a[0]-b[0]);const out=[];arr.forEach(q=>{const l=out[out.length-1];if(l&&q[0]<=l[1]+g){l[1]=Math.max(l[1],q[1]);l.s.push(q[2])}else{const n=[q[0],q[1]];n.s=[q[2]];out.push(n)}});return out};
@@ -1218,12 +1222,12 @@ function pdfWardrobes(pages,tSel){const found=[],ext=[],plans=[],fails=[],guess=
  found.forEach(f=>{const same=o=>(!o.nm||!f.nm||o.nm==f.nm);
   const x=ext.filter(o=>same(o)&&(o.pn==f.pn||near(o.Wo,f.Wov||f.d.W))).sort((p,q)=>(p.pn!=f.pn)-(q.pn!=f.pn)||Math.abs(p.pn-f.pn)-Math.abs(q.pn-f.pn)||Math.abs(p.x-f.x)-Math.abs(q.x-f.x))[0];
   if(x&&x.door=='S'&&f.d.secs.some(s=>s.sh)){f.d.door='S';f.slide=1}
-  if(x&&x.openZ.length){const d=f.d,t=d.t;d.secs.forEach(sc=>{if(!sc.sh||sc.o)return;let y=d.P;const m=sc.items.length;sc.items.forEach((it,j)=>{const h=j==m-1?d.H-t-y-t:it.h;x.openZ.forEach(([a,b])=>{const ov=Math.min(b,y+t+h)-Math.max(a,y+t);if(ov>=Math.min(h,b-a)*.5){it.n=1;f.opn=1}});y+=h+t})})}
+  if(x&&x.openZ.length){const d=f.d,t=d.t;d.secs.forEach(sc=>{if(!sc.sh||sc.o)return;let y=d.P;const m=sc.items.length;sc.items.forEach((it,j)=>{const h=j==m-1?d.H-t-y-t:it.h;x.openZ.forEach(([a,b])=>{const ov=Math.min(b,y+t+h)-Math.max(a,y+t);if(ov>=Math.min(h,b-a)*.5)it.n=1});y+=h+t})})}
   const pl=plans.filter(o=>same(o)&&Math.abs(o.pn-f.pn)<=1).sort((p,q)=>(p.pn!=f.pn)-(q.pn!=f.pn)||Math.abs(p.x-f.x)-Math.abs(q.x-f.x))[0];if(pl)f.d.D=pl.D});
  // andaaza: jahan naap mila par poora samajh nahin aaya
  if(!found.length)guess.forEach(g=>{const t=+tSel||18,n=g.W>1100?2:1,k=Math.max(2,Math.round((g.H-100)/400)),hh=Math.round((g.H-100-2*t)/k-t);
   const pl=plans.filter(o=>o.pn==g.pn)[0];found.push({pn:g.pn,nm:g.nm,du:g.du,guess:1,x:g.x,d:{W:Math.round(g.W),H:Math.round(g.H),P:100,L:0,t,D:pl?pl.D:undefined,secs:[...Array(n)].map(()=>({w:0,sh:1,items:[...Array(k-1)].map(()=>({k:'F',h:hh})).concat([{k:'F',h:0}])}))}})});
- found.forEach(f=>{if(f.d.D==null)delete f.d.D});
+ found.forEach(f=>{if(f.d.D==null)delete f.d.D;f.opn=f.d.secs.reduce((a,sc)=>a+(sc.o?0:sc.items.filter(i=>i.n).length),0)});
  return {found,fails,ext,plans}}
 function chainDesign(pages,tSel){let best=null;
  const LAB=s=>{const u=s.toUpperCase();return /\bLOFT\b/.test(u)?'L':/\bDRAWER|\bDRW\b|\bDR\b/.test(u)?'D':/\bSHELF|\bSELF\b/.test(u)?'F':/\bHANG|\bROD\b/.test(u)?'R':/\bBED\b|\bOPEN\b|\bTV\b|\bSTUDY\b|KHULA/.test(u)?'O':''};
@@ -1274,7 +1278,7 @@ async function pdfToDesign(buf,tSel,wOver){
  const G=await pdfGeom(buf);if(!G||!G.segs.length)return {err:'Is PDF mein lines nahin mili. Ye scan/photo wali PDF hai. AutoCAD se "Plot → PDF" wali (vector) PDF chahiye.'};
  {const P=pdfWardrobes(G.pages||[G],tSel),F=P.found,tc=s=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
   const one=f=>{const d=f.d,nD=d.secs.reduce((a,s)=>a+(s.o?0:s.items.filter(i=>i.k=='D').reduce((q,i)=>q+(i.c||1),0)),0),nR=d.secs.reduce((a,s)=>a+(s.o?0:s.items.filter(i=>i.k=='R').length),0),nO=d.secs.filter(s=>!s.o&&!s.sh).length,no=d.secs.filter(s=>s.o).length;if(f.nm)d.nm=tc(f.nm);
-   return 'page '+f.pn+(f.nm?' ('+tc(f.nm)+')':'')+': '+fmtL(d.W,'ft')+' × '+fmtL(d.H+(d.L||0),'ft')+', '+d.secs.length+' section, '+nD+' Drawer, '+nR+' Hanging'+(nO?', '+nO+' open shelf':'')+(no?', '+no+' khula hissa':'')+(d.L?', Loft '+fmtL(d.L,'ft'):'')+(d.door=='S'?', Sliding shutter':'')+(d.D?', Depth '+fmtL(d.D,'ft')+' (plan se)':'')+(f.guess?' — poora naap samajh nahin aaya, andaaze se banaya hai: 3D mein naap check karke badlo':'')+(f.opn?', open khana (bina shutter)':'')};
+   return 'page '+f.pn+(f.nm?' ('+tc(f.nm)+')':'')+': '+fmtL(d.W,'ft')+' × '+fmtL(d.H+(d.L||0),'ft')+', '+d.secs.length+' section, '+nD+' Drawer, '+nR+' Hanging'+(nO?', '+nO+' open shelf':'')+(no?', '+no+' khula hissa':'')+(d.L?', Loft '+fmtL(d.L,'ft'):'')+(d.door=='S'?', Sliding shutter':'')+(d.D?', Depth '+fmtL(d.D,'ft')+' (plan se)':'')+(f.guess?' — poora naap samajh nahin aaya, andaaze se banaya hai: 3D mein naap check karke badlo':'')+(f.opn?', '+f.opn+' khana open (bina shutter), baaki par Shutter':'')+(d.Ls?', Loft mein '+d.Ls+' Shelf':'')};
   const fl=P.fails.length?' Ye nahin padh paaya: '+P.fails.join(' · ')+'.':'';
   if(F.length>1)return {list:F,du:F[0].du,msg:'Is PDF mein '+F.length+' wardrobe mili. 3D ke upar "Wardrobe 1, 2…" dabakar badlo. '+F.map((f,i)=>'Wardrobe '+(i+1)+' = '+one(f)).join(' · ')+'.'+fl};
   if(F.length==1){const f=F[0];return {d:f.d,du:f.du,msg:'Unit: '+(f.du=='ft'?'feet-inch':'mm')+' (drawing ke naap se). Bana: '+one(f)+'.'+(f.hn||'')+(f.d.D?'':' Depth '+S.D+' mm rakhi hai (front drawing mein nahin hoti), zaroorat ho toh badlo.')+fl,raw:1}}
@@ -1297,11 +1301,11 @@ async function drawingImport(file,again){const st=$('dxfMsg');st.className='note
    r=dxfToDesign(txt,$('dxfT').value,$('dxfU').value)}
   if(r.err){st.textContent=r.err;st.classList.add('bad');return}
   if(r.du&&r.du!=UNIT){UNIT=r.du;try{localStorage.setItem('tivanta-unit',UNIT)}catch(x){}}
-  if(r.list){wl();const b=clone(S);['door','sn','sgl','pw','lp','gt','gth','rev','_ex','nm'].forEach(k=>delete b[k]);
+  if(r.list){wl();const b=clone(S);['door','sn','sgl','pw','lp','gt','gth','rev','_ex','nm','Ls'].forEach(k=>delete b[k]);
    WL=r.list.map((x,i)=>{const d=clone(b);Object.assign(d,clone(x.d));d.no=i+1;return d});WI=0;S=WL[0];hist.length=0;cur=0;sel=0;JOBMP=true;fillInputs();rebuild(true);secPanel();
    st.textContent=r.msg+' Naap ab '+UL[UNIT]+' mein dikh raha hai.';toast(WL.length+' wardrobe ban gayi · upar se badlo');return}
   if(again&&hist.length)S=JSON.parse(hist.pop());
-  change(()=>{['door','sn','sgl','pw','lp','gt','gth','nm'].forEach(k=>delete S[k]);Object.assign(S,r.d);cur=0;sel=0});if(S.door=='S'||S.secs.some(x=>x.g)){shut=true;syncTools();paint3d()}fillInputs();st.textContent=r.raw?r.msg+' Naap ab '+UL[UNIT]+' mein dikh raha hai.':r.msg.replace(/Bana: (\d+) × (\d+) mm/,(x,a,b)=>'Bana: '+fmtU(+a)+' × '+fmtU(+b)).replace(/(Skirting|Loft) (\d+)/g,(x,a,b)=>a+' '+fmtU(+b)).replace(/Depth (\d+) mm/,(x,a)=>'Depth '+fmtU(+a))+' Naap ab '+UL[UNIT]+' mein dikh raha hai.';toast('Drawing se wardrobe ban gaya · naap '+UL[UNIT]+' mein')}
+  change(()=>{['door','sn','sgl','pw','lp','gt','gth','nm','Ls'].forEach(k=>delete S[k]);Object.assign(S,r.d);cur=0;sel=0});if(S.door=='S'||S.secs.some(x=>x.g||x.items.some(i=>i.n))){shut=true;if(R3.play)R3.play.restore=false;syncTools();paint3d()}fillInputs();st.textContent=r.raw?r.msg+' Naap ab '+UL[UNIT]+' mein dikh raha hai.':r.msg.replace(/Bana: (\d+) × (\d+) mm/,(x,a,b)=>'Bana: '+fmtU(+a)+' × '+fmtU(+b)).replace(/(Skirting|Loft) (\d+)/g,(x,a,b)=>a+' '+fmtU(+b)).replace(/Depth (\d+) mm/,(x,a)=>'Depth '+fmtU(+a))+' Naap ab '+UL[UNIT]+' mein dikh raha hai.';toast('Drawing se wardrobe ban gaya · naap '+UL[UNIT]+' mein')}
  catch(e){st.textContent='File padhi nahin ja saki: '+e.message;st.classList.add('bad')}}
 function setUnit(u,quiet){if(!UL[u])return;UNIT=u;try{localStorage.setItem('tivanta-unit',UNIT)}catch(x){}if($('unit'))$('unit').value=UNIT;fillInputs();rebuild(false);if(!quiet)toast('Ab naap '+UL[UNIT]+' mein dikhega (andar hisaab mm mein hi rehta hai)')}
 if($('unit')){$('unit').value=UNIT;$('unit').addEventListener('change',e=>setUnit(e.target.value))}
@@ -1507,7 +1511,7 @@ function openQR(p){
 }
 
 /* ---------- side panel ---------- */
-function fillInputs(){if(VIEWER)return;S.L=S.L||0;['job','code','no','t','b'].forEach(k=>$(k).value=S[k]);['W','H','D','P','L'].forEach(k=>$(k).value=fmtL(S[k]));if($('unit'))$('unit').value=UNIT;doorUI();secPanel()}
+function fillInputs(){if(VIEWER)return;S.L=S.L||0;['job','code','no','t','b'].forEach(k=>$(k).value=S[k]);['W','H','D','P','L'].forEach(k=>$(k).value=fmtL(S[k]));if($('Ls'))$('Ls').value=S.Ls||0;if($('unit'))$('unit').value=UNIT;doorUI();secPanel()}
 function doorUI(){if(VIEWER||!$('doorSeg'))return;const sl=S.door=='S';$('doorSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.door=='S')==sl));$('slN').hidden=$('slG').hidden=!sl;$('sn').value=S.sn||0;$('sgl').value=S.sgl?1:0;$('pw').value=pwOf(S);$('gd').value=S.gd||'';$('gd').placeholder=(pwOf(S)==45?70:pwOf(S)==20?26:22)+' (apne-aap)';$('gty').value=S.gt||'C';$('gth').value=S.gth||5}
 function secPanel(){
  cur=Math.min(cur,S.secs.length-1);
@@ -1546,6 +1550,7 @@ $('panel').addEventListener('change',e=>{const el=e.target;
  if(el.id=='gth'){change(()=>{const v=+el.value;if(v==5)delete S.gth;else S.gth=v},false,false);return}
  if(el.id=='sw'){const raw=el.value.trim(),v=raw===''||raw=='0'||/^auto$/i.test(raw)?0:Math.round(parseL(raw));if(isNaN(v)){toast('Naap samajh nahin aaya.');secPanel();return}change(()=>{S.secs[cur].w=v?clamp(v,150,3000):0},false);return}
  if(el.dataset.h){const v=Math.round(parseL(el.value));if(isNaN(v)||v<60){toast('Sahi height likho (kam se kam 60 mm).');secPanel();return}change(()=>{S.secs[cur].items[+el.dataset.h].h=clamp(v,60,3000)},false);return}
+ if(el.id=='Ls'){change(()=>{const v=+el.value;if(v)S.Ls=v;else delete S.Ls},false);return}
  if(el.id=='t'||el.id=='b')change(()=>S[el.id]=+el.value,false,false);
  else if(el.dataset.k)change(()=>{const it=S.secs[cur].items[+el.dataset.k];it.k=el.value;if(it.a&&ACC[it.a].k!=it.k)delete it.a});
  else if(el.dataset.a!=null&&el.tagName=='SELECT')change(()=>{const it=S.secs[cur].items[+el.dataset.a];if(el.value)it.a=el.value;else delete it.a});
