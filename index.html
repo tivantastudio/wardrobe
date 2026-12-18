@@ -51,6 +51,7 @@ header.top button{background:#F3F1ED;color:#1B1A18;box-shadow:inset 0 0 0 1px #D
 #tools button.on{background:var(--te)}#tools button.pri{background:var(--or);color:#fff}
 #cap{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--or);color:#fff;font-weight:800;padding:4px 14px;border-radius:99px;font-size:17px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
 #cap.show{opacity:1}
+#lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}#lbls div{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);color:#3d2f22;border:1px solid #C9AE84;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;white-space:nowrap}#lbls div.hv{background:var(--or);color:#fff;border-color:var(--or);font-size:14px;z-index:2}
 #pick{position:absolute;right:12px;top:12px;width:min(300px,calc(100% - 24px));background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);display:none}
 #pick.show{display:block}
 #pick .c{font-size:30px;font-weight:800;color:var(--or);line-height:1}
@@ -128,9 +129,9 @@ body.scan #scanbox{display:block;padding:14px 16px 28px;background:var(--card)}
 <aside id="panel" hidden><select id="preset"></select></aside>
 <section id="stage">
  <div id="view"><canvas id="cv" aria-label="Wardrobe ka 3D model, ghumane ke liye kheencho"></canvas>
-  <div id="cap"></div><div id="emptyMsg">Office se mila link kholo, ya piece ka QR scan karo.</div>
+  <div id="cap"></div><div id="lbls"></div><div id="emptyMsg">Office se mila link kholo, ya piece ka QR scan karo.</div>
   <div id="pick"></div>
-  <div id="tools"><button id="play" class="pri">▶ Banta dikhao</button><button id="tSh">Shutter</button><button id="tEx">Kholkar dekho</button><button id="tRot">Ghumao</button><button id="tDr">Drawer kholo</button><button id="tFront">Saamne se</button></div>
+  <div id="tools"><button id="play" class="pri">▶ Banta dikhao</button><button id="tSh">Shutter</button><button id="tEx">Kholkar dekho</button><button id="tRot">Ghumao</button><button id="tDr">Drawer kholo</button><button id="tFront">Saamne se</button><button id="tNp">Naap</button><button id="tGl">Shisha</button></div>
  </div>
  <div id="sum"></div><div id="warn"></div>
  <div id="scanbox"></div>
@@ -183,7 +184,7 @@ const IDEAS=[
 /* ---------- design state ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S={job:'Namoona job',code:'TIV01',no:1,...clone(PRESETS[0].d)};
-let cur=0, sel=0, tab=VIEWER?'cut':'send', shut=false, expl=false, rot=false, dAll=false, openId=null, osc=false;
+let cur=0, sel=0, tab=VIEWER?'cut':'send', shut=false, expl=false, rot=false, dAll=false, openId=null, osc=false, naap=false, glass=false, hov=null;
 const selDrw=()=>{const p=M&&M.cut.find(q=>q.i==sel);return p&&p.drw||null};
 const hist=[];
 
@@ -218,7 +219,7 @@ function build(d){
  const aw=autos?(inner-fixed)/autos:0;
  if(!autos&&Math.abs(fixed-inner)>1)warn.push('Section ki chaudai ka jod '+fixed+' hai, andar ki jagah '+Math.round(inner)+' hai. Ek section ko "Auto" Rakho.');
  let x=t;const secX=d.secs.map((s,i)=>{const w=s.w||aw;const r={x0:x,x1:x+w,w};x+=w+t;if(w<250)warn.push('Section '+(i+1)+' bahut patla hai ('+Math.round(w)+' mm).');return r});
- const ps=[],hw=[];const R=v=>Math.round(v);
+ const ps=[],hw=[],cells=[];const R=v=>Math.round(v);
  const add=(step,kind,key,name,where,box,L,Wd,T,edge,sec)=>ps.push({step,kind,key,name,where,box,L:R(Math.max(L,Wd)),W:R(Math.min(L,Wd)),T,edge,sec});
  const Hi=H-P-2*t;
  add(0,'bot','bot','Bottom','Sabse neeche, plinth ke upar',[t,W-t,P,P+t,b,D],W-2*t,D-b,t,1);
@@ -235,7 +236,7 @@ function build(d){
   const last=Hi-sum;if(last<120)warn.push('Section '+(i+1)+' mein upar wale khane ke liye sirf '+R(last)+' mm bache hain.');
   let y=P+t,dn=0,sn=0;
   its.forEach((it,j)=>{
-   const h=j==m-1?Math.max(last,0):it.h;it._h=R(h);
+   const h=j==m-1?Math.max(last,0):it.h;it._h=R(h);cells.push({sec:i,j,k:it.k,box:[x0,x1,y,y+h,b,D],w:R(w),h:R(h),d:R(D-b-10)});
    if(it.k=='D'){dn++;const bw=w-26,bh=Math.max(h-60,60),z1=D-20-t,z0=z1-Ls,lab='Drawer '+dn,wh='Section '+(i+1)+', '+lab+' (Neeche se)';
     if(h<120)warn.push('Section '+(i+1)+' ka '+lab+' bahut kam ooncha hai.');
     add(6,'df','s'+i+'d'+j+'f',lab+' — saamne','Section '+(i+1)+', '+lab+' ka chehra',[x0+2,x1-2,y+2,y+h-2,D-20-t,D-20],w-4,h-4,t,4,i);
@@ -264,6 +265,7 @@ function build(d){
   add(8,'top','Ltop','Loft top','Loft mein sabse upar',[t,W-t,y1-t,y1,b,D],W-2*t,D-b,t,1);
   for(let i=0;i<n-1;i++)add(8,'par','Lpar'+i,'Loft partition '+(i+1),'Loft mein section '+(i+1)+' aur '+(i+2)+' ke beech',[secX[i].x1,secX[i].x1+t,y0+t,y1-t,b,D],LH-2*t,D-b,t,1,i);
   secX.forEach((s2,i)=>{const l=i==0?0:s2.x0-t/2,r=i==n-1?W:s2.x1+t/2,k2=Math.max(d.secs[i].sh,1),sw=(r-l)/k2;
+   cells.push({sec:i,j:-1,k:'L',box:[s2.x0,s2.x1,y0+t,y1-t,b,D],w:R(s2.w),h:R(LH-2*t),d:R(D-b)});
    add(8,'back','Lback'+i,'Loft back '+(i+1),'Loft mein section '+(i+1)+' ke peechhe',[l,r,y0,y1,0,b],LH,r-l,b,0,i);
    for(let k=0;k<k2;k++){add(8,'shut','Lu'+i+'_'+k,'Loft shutter '+(i+1)+(k2==2?(k?'B':'A'):''),'Loft, section '+(i+1)+' ka '+(k2==2?(k?'daayan ':'baayan '):'')+'Shutter',[l+k*sw+1.5,l+(k+1)*sw-1.5,y0+1.5,y1-1.5,D+2,D+2+t],LH-3,sw-3,t,4,i);hw.push(['hg',2]);hw.push(['hd',1])}});
   ps.slice(st).forEach(p=>p.loft=1)}
@@ -271,7 +273,7 @@ function build(d){
  cut.forEach((p,i)=>{p.i=i+1;p.code='W'+d.no+'-'+String(i+1).padStart(2,'0')});
  cut.forEach(p=>{if(p.L>2440||p.W>1220)warn.push(p.code+' ('+p.name+') 8×4 sheet se bada hai.')});
  if(H>2440)warn.push('Oonchai 2440 se zyada hai, side ek sheet se nahin niklegi.');
- return {ps,cut,hw,warn,secX,Ls};
+ return {ps,cut,hw,warn,secX,Ls,cells};
 }
 
 /* ---------- sheet nesting (strip packing) ---------- */
@@ -351,6 +353,9 @@ function scene3d(m,d,animNew){
   if(animNew&&!old.has(p.key))mesh.userData.a={t0,dur:420,dy:260};
   now.add(p.key);g.add(mesh);R3.meshes.push(mesh);
  });
+ if(!R3.hl){R3.hl=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xE8772E,transparent:true,opacity:.3,depthWrite:false,depthTest:false}));R3.hl.renderOrder=9;R3.hl.visible=false;g.add(R3.hl)}hov=null;
+ R3.cb=m.cells.map(c=>{const [a,b2,c0,c1,e0,e1]=c.box;return new THREE.Box3(new THREE.Vector3(a-d.W/2,c0,e0-d.D/2).multiplyScalar(.001),new THREE.Vector3(b2-d.W/2,c1,e1-d.D/2).multiplyScalar(.001))});
+ $('lbls').innerHTML=m.cells.map((c,q)=>'<div data-c="'+q+'" hidden>'+c.w+' × '+c.h+'</div>').join('');
  R3.keys=now;R3.fit=Math.max(d.W,(d.H+(d.L||0))*1.1)/1000;
  paint3d();
 }
@@ -359,7 +364,7 @@ function paint3d(){
  R3.meshes.forEach(x=>{const p=x.userData.p,mt=x.material,isSel=sel&&p.i==sel;
   x.visible=!(p.kind=='shut'&&!shut&&!isSel)&&!x.userData.hid;
   mt.color.setHex(isSel?0xE8772E:COL[p.kind]);if(mt.emissive)mt.emissive.setHex(isSel?0x3a1400:0);
-  const sd=selDrw(),ghost=scan&&sel&&!isSel&&!(sd&&p.hw&&p.drw==sd);mt.opacity=ghost?.2:p.kind=='shut'&&!isSel?.92:1;mt.depthWrite=!ghost;
+  const sd=selDrw(),ghost=scan&&sel&&!isSel&&!(sd&&p.hw&&p.drw==sd);mt.opacity=ghost?.2:glass&&!isSel?(p.hw?.6:.28):p.kind=='shut'&&!isSel?.92:1;mt.depthWrite=!ghost&&!(glass&&!isSel);
   if(x.children[0])x.children[0].visible=!ghost||p.kind!='back';
  });
 }
@@ -375,8 +380,13 @@ function orbit(){
  let pts=new Map(),moved=0,pd=0,drag=null;
  const ray=e=>{const rc=new THREE.Raycaster(),b=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},R3.cam);return rc};
  const canDrag=()=>!VIEWER&&!document.body.classList.contains('scan')&&R3.ex<.05&&!R3.play;
- const shelfAt=e=>{if(!canDrag())return null;const h=ray(e).intersectObjects(R3.meshes.filter(x=>x.visible&&!x.userData.p.hw&&x.material.opacity>.5),false)[0];return h&&h.object.userData.p.kind=='sh'?h.object:null};
- const startDrag=(m,e)=>{const p=m.userData.p,mm=/^s(\d+)s(\d+)$/.exec(p.key);if(!mm)return false;const i=+mm[1],j=+mm[2],its=S.secs[i].items,t=S.t;
+ const shelfAt=e=>{if(!canDrag())return null;const h=ray(e).intersectObjects(R3.meshes.filter(x=>x.visible&&!x.userData.p.hw&&(x.material.opacity>.5||glass&&(x.userData.p.kind=='sh'||x.userData.p.kind=='par'))),false).filter(x=>!(glass&&x.object.userData.p.kind!='sh'&&x.object.userData.p.kind!='par'))[0];if(!h)return null;const k=h.object.userData.p.kind;return k=='sh'||k=='par'&&!h.object.userData.p.loft?h.object:null};
+ const cellAt=e=>{if(document.body.classList.contains('scan')||R3.ex>.05||R3.play||!R3.cb)return null;const r=ray(e).ray,v=new THREE.Vector3();let best=null,bd=1e9;R3.cb.forEach((b,q)=>{if(r.intersectBox(b,v)){const dd=v.distanceTo(r.origin);if(dd<bd){bd=dd;best=q}}});return best};
+ const setHov=q=>{if(q===hov)return;hov=q;const c=q==null?null:M.cells[q];if(!c){R3.hl.visible=false;return}const [a,b2,c0,c1,e0,e1]=c.box;R3.hl.scale.set(b2-a-4,c1-c0-4,e1-e0-4);R3.hl.position.set((a+b2)/2-S.W/2,(c0+c1)/2,(e0+e1)/2-S.D/2);R3.hl.visible=true};
+ const startPar=(m,e)=>{const i=m.userData.p.sec,sx=M.secX,t=S.t;const tot=sx[i].w+sx[i+1].w;const n=R3.cam.position.clone();n.x=0;if(n.lengthSq()<1e-6)n.set(0,0,1);n.normalize();
+  const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,new THREE.Vector3(0,(S.H/2)/1000,(S.D/2)/1000)),v0=new THREE.Vector3(),off=ray(e).ray.intersectPlane(pl,v0)?v0.x*1000+S.W/2-(sx[i].x1+t/2):0;
+  drag={par:1,m,i,x0:sx[i].x0,tot,off,w0:Math.round(sx[i].w),w:Math.round(sx[i].w),plane:pl};cv.style.cursor='ew-resize';m.material.color.setHex(0xE8772E);setHov(null);return true};
+ const startDrag=(m,e)=>{const p=m.userData.p;if(p.kind=='par')return startPar(m,e);const mm=/^s(\d+)s(\d+)$/.exec(p.key);if(!mm)return false;const i=+mm[1],j=+mm[2],its=S.secs[i].items,t=S.t;
   let y=S.P+t;for(let k=0;k<j;k++)y+=its[k]._h+((!(its[k].k=='D'&&its[k+1].k=='D'))?t:0);
   const mn=k=>its[k].k=='D'?120:100,h0=its[j]._h,nx=its[j+1]._h,max=h0+nx-mn(j+1);
   const P0=new THREE.Vector3(0,(y+h0+t/2)/1000,0),n=R3.cam.position.clone();n.y=0;n.normalize();
@@ -384,16 +394,22 @@ function orbit(){
  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(pts.size==0&&e.button==0){const m=shelfAt(e);if(m&&startDrag(m,e)){pts.set(e.pointerId,[e.clientX,e.clientY]);moved=99;return}}pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size==2)pd=dist()});
  const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
  cv.addEventListener('pointermove',e=>{
+  if(drag&&drag.par){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const w=clamp(Math.round((v.x*1000+S.W/2-drag.off-S.t/2-drag.x0)/10)*10,250,Math.floor(drag.tot-250));drag.w=w;drag.m.userData.base[0]=drag.x0+w+S.t/2-S.W/2;
+   $('cap').textContent='Baayan khana '+w+' mm · Daayan '+Math.round(drag.tot-w)+' mm';$('cap').classList.add('show');return}
   if(drag){const v=new THREE.Vector3();if(!ray(e).ray.intersectPlane(drag.plane,v))return;const h=clamp(Math.round((v.y*1000-S.t/2-drag.y)/10)*10,drag.min,drag.max);drag.h=h;drag.m.userData.base[1]=drag.y+h+S.t/2;
    $('cap').textContent='Neeche ka khana '+h+' mm · Upar ka '+(drag.nx-(h-drag.h0))+' mm';$('cap').classList.add('show');return}
-  if(!pts.has(e.pointerId)){if(e.pointerType=='mouse')cv.style.cursor=shelfAt(e)?'ns-resize':'grab';return}
+  if(!pts.has(e.pointerId)){if(e.pointerType=='mouse'){const sm=shelfAt(e);cv.style.cursor=sm?(sm.userData.p.kind=='par'?'ew-resize':'ns-resize'):'grab';setHov(sm?null:cellAt(e))}return}
+  setHov(null);
   const [px,py]=pts.get(e.pointerId),dx=e.clientX-px,dy=e.clientY-py;pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);const o=R3.orb;
   if(pts.size==2){const nd=dist();if(pd)o.rad=clamp(o.rad*pd/nd,.4,4);pd=nd}else{o.th-=dx*.008;o.ph=clamp(o.ph+dy*.006,-.35,1.3)}});
  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(drag&&drag.par){const d=drag;drag=null;$('cap').classList.remove('show');cv.style.cursor='grab';
+   if(d.w!=d.w0)change(()=>{const ss=S.secs,i=d.i,a=ss[i],b2=ss[i+1],out=ss.filter((s,k)=>k!=i&&k!=i+1&&!s.w).length,w2=Math.round(d.tot-d.w);
+    if(out||(a.w&&b2.w)){a.w=d.w;b2.w=w2}else if(!b2.w)a.w=d.w;else{a.w=0;b2.w=w2}cur=i},false);else{d.m.userData.base[0]=d.x0+d.w0+S.t/2-S.W/2;paint3d()}return}
   if(drag){const d=drag;drag=null;$('cap').classList.remove('show');cv.style.cursor='grab';
    if(d.h!=d.h0)change(()=>{const its=S.secs[d.i].items;its[d.j].h=d.h;if(!d.last)its[d.j+1].h=Math.max(100,its[d.j+1].h-(d.h-d.h0));cur=d.i},false);else{d.m.userData.base[1]=d.y+d.h0+S.t/2;paint3d()}return}
   if(moved<6&&e.type=='pointerup')pick(e)};
- cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointerleave',()=>{if(!drag)setHov(null)});cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();R3.orb.rad=clamp(R3.orb.rad*Math.exp(e.deltaY*.001),.4,4)},{passive:false});
 }
 function pick(e){
@@ -419,6 +435,11 @@ function loop(now){
  if(pl){const i=Math.max(0,Math.floor((now-pl.t0)/pl.gap)),m=pl.order[Math.min(i,pl.order.length-1)];
   $('cap').textContent=now>pl.end-400?'Taiyaar ✓':'Ban raha hai: '+(m.userData.p.hw?'Hanging rod':m.userData.p.name);$('cap').classList.add('show');
   if(now>pl.end){$('cap').classList.remove('show');if(pl.restore){shut=false;paint3d()}R3.play=null;syncTools()}}
+ if(R3.hl&&(R3.ex>.05||R3.play))R3.hl.visible=false;
+ const L=$('lbls');if(L.children.length&&M){const showAll=naap&&R3.ex<.05&&!R3.play&&!document.body.classList.contains('scan'),vw=view.clientWidth,vh=view.clientHeight,v=new THREE.Vector3();
+  for(let q=0;q<L.children.length;q++){const el=L.children[q],c=M.cells[q],isH=q===hov&&R3.hl.visible;if(!c||!(showAll||isH)){if(!el.hidden)el.hidden=true;continue}
+   const [a,b2,c0,c1]=c.box;v.set(((a+b2)/2-S.W/2)*.001,(c0+c1)/2*.001,(S.D/2)*.001).project(cam);el.hidden=false;el.style.left=((v.x+1)/2*vw)+'px';el.style.top=((1-v.y)/2*vh)+'px';
+   const tx=isH?(c.k=='L'?'Loft':c.k=='D'?'Drawer':c.k=='R'?'Hanging':'Khana')+' · '+c.w+' × '+c.h+' mm · gehraai '+c.d:c.w+' × '+c.h;if(el.textContent!=tx)el.textContent=tx;el.classList.toggle('hv',isH)}}
  r.render(sc,cam);
 }
 
@@ -509,7 +530,7 @@ function secPanel(){
  const s=S.secs[cur],its=s.items;
  $('secEd').innerHTML='<h2>Section '+(cur+1)+'</h2><div class="g2"><div><label for="sw">Chaudai (0 = auto)</label><input id="sw" type="number" step="10" value="'+s.w+'"></div><div><label>Shutter</label><div class="seg">'+[0,1,2].map(n=>'<button data-sh="'+n+'" class="'+(s.sh==n?'on':'')+'">'+n+'</button>').join('')+'</div></div></div>'+
  '<label style="margin-top:10px">Andar ka hissa (Upar se neeche)</label><div class="items">'+its.map((it,j)=>({it,j})).reverse().map(({it,j})=>'<div class="it"><span class="ic k-'+it.k+'">'+KN[it.k][0]+'</span><select data-k="'+j+'" aria-label="Kism">'+'DFR'.split('').map(k=>'<option value="'+k+'"'+(k==it.k?' selected':'')+'>'+KN[k]+'</option>').join('')+'</select>'+(j==its.length-1?'<span class="auto">Baaki '+(it._h??'')+'</span>':'<input type="number" step="10" data-h="'+j+'" value="'+it.h+'" aria-label="Oonchai">')+'<button data-up="'+j+'" aria-label="Upar">↑</button><button data-dn="'+j+'" aria-label="Neeche">↓</button><button data-rm="'+j+'" aria-label="Hatao">✕</button></div>').join('')+'</div>'+
- '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche khiskao. Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
+ '<div class="g3" style="margin-top:8px"><button data-add="D">+ Drawer</button><button data-add="F">+ Khana</button><button data-add="R">+ Hanging</button></div><p class="note"><b>Tip:</b> 3D mein shelf ko mouse se pakad kar upar-neeche, aur partition ko left-right khiskao. Khane par mouse le jaao toh andar ka naap dikhega. Sabse upar wala khana bachi hui jagah apne-aap le leta hai.</p>';
 }
 function newId(){const d=new Date(),ds=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),k='tivanta-seq-'+ds;let n;try{n=+(localStorage.getItem(k)||0)+1;localStorage.setItem(k,n)}catch(e){n=10+Math.floor(Math.random()*89)}return 'T'+ds+String(n).padStart(2,'0')}
 function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
@@ -548,9 +569,9 @@ addEventListener('keydown',e=>{if(!VIEWER&&(e.ctrlKey||e.metaKey)&&e.key=='z'&&!
 $('share').onclick=()=>openQR(null);
 
 /* ---------- tools & tabs ---------- */
-function syncTools(){$('tDr').classList.toggle('on',dAll);$('tSh').classList.toggle('on',shut);$('tEx').classList.toggle('on',expl);$('tRot').classList.toggle('on',rot)}
+function syncTools(){$('tDr').classList.toggle('on',dAll);$('tSh').classList.toggle('on',shut);$('tEx').classList.toggle('on',expl);$('tRot').classList.toggle('on',rot);$('tNp').classList.toggle('on',naap);$('tGl').classList.toggle('on',glass)}
 $('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id=='play')playBuild();if(b.id=='tSh'){shut=!shut;paint3d()}if(b.id=='tEx')expl=!expl;if(b.id=='tRot')rot=!rot;if(b.id=='tDr')dAll=!dAll;
+ if(b.id=='play')playBuild();if(b.id=='tSh'){shut=!shut;paint3d()}if(b.id=='tEx')expl=!expl;if(b.id=='tRot')rot=!rot;if(b.id=='tDr')dAll=!dAll;if(b.id=='tNp')naap=!naap;if(b.id=='tGl'){glass=!glass;paint3d()}
  if(b.id=='tFront'&&R3){R3.orb.th=0;R3.orb.ph=.05;R3.orb.rad=2.6}syncTools()});
 $('view').addEventListener('click',e=>{if(e.target.id=='pkX')select(0);if(e.target.id=='pkQ')openQR(M.cut.find(p=>p.i==sel))});
 const TABS=VIEWER?[['cut','Cutting list'],['sheet','Sheet ka naksha'],['draw','Drawing'],['qr','QR list'],['hw','Hardware aur kram']]:[['send','Factory ko bhejo'],['draw','Drawing'],['cut','Cutting list'],['sheet','Sheet ka naksha'],['qr','QR sticker'],['hw','Hardware aur kram'],['idea','Aage ke idea']];
