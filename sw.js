@@ -1,5 +1,5 @@
-/* Tivanta Factory: offline ke liye cache. Page hamesha naya laane ki koshish karta hai, net na ho toh purana dikhata hai. */
-const V='tivanta-factory-v1';
+/* Tivanta App: offline ke liye cache. Page hamesha naya laane ki koshish karta hai, net na ho toh purana dikhata hai. */
+const V='tivanta-app-v2';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 const LIBS=['https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).then(()=>Promise.all(LIBS.map(u=>c.add(new Request(u,{mode:'cors'})).catch(()=>{}))))).then(()=>self.skipWaiting()))});

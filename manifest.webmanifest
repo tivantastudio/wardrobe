@@ -1,7 +1,7 @@
 {
-  "name": "Tivanta Factory",
-  "short_name": "Tivanta",
-  "description": "Tivanta Studio factory: wardrobe ke piece ka QR scan karo, 3D mein dekho, cutting list aur naksha.",
+  "name": "Tivanta App",
+  "short_name": "Tivanta App",
+  "description": "Tivanta Studio ka Tivanta App: wardrobe ke piece ka QR scan karo, 3D mein dekho, cutting list aur naksha.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
