@@ -13,3 +13,4 @@ Malik se Hindi mein, aasan shabdon mein baat karo. Kuch mitane ya chalu cheez ba
 - Link ka format (`enc`/`dec`) mat todo: purane QR sticker usi par chalte hain.
 - Kism (`d.ty`): khaali = wardrobe, K/U/T kitchen, V vanity, F furniture, B bed (`buildBed`). Kism wale link `v3-…`, wardrobe ke `v2-…` jaise pehle the. `build()` badlo to wardrobe ka cutting purane jaisa hi aana chahiye.
 - Job ki PDF: `office/src/pdf.php` + `pdf.js`. Files `~/tivanta_wardrobe/pdf/` mein (web folder ke bahar), sirf malik ko dikhti hain. Ek PDF 25 MB, kul 5 GB tak. Client ki files hain: malik ke kahe bina mat mitao.
+- Saare job: `office/src/jobs.php` + `jobs.js`, data `~/tivanta_wardrobe/jobs.db` (web folder ke bahar, sirf malik). Client ka asli kaam hai: mat mitao. "Hatao" sirf chhupata hai. Server purane roop par likhne nahin deta, dono roop bachte hain: ye niyam mat todo.
