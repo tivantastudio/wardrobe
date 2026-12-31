@@ -1,0 +1,44 @@
+<aside id="panel">
+ <div id="aiBox">
+  <h2 id="aiH"></h2>
+  <label for="aiT" id="aiL"></label>
+  <textarea id="aiT" rows="3" maxlength="600"></textarea>
+  <div class="row" style="margin-top:6px"><button id="aiGo" class="pri"></button><button id="aiUndo" hidden></button></div>
+  <div id="aiMsg" aria-live="polite"></div>
+  <details id="aiSet" hidden><summary id="aiSetT"></summary>
+   <form id="aiKeyF"><label for="aiKey" id="aiKeyL"></label><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…"><button class="pri" id="aiKeyB"></button></form>
+   <form id="aiModF"><label for="aiMod" id="aiModL"></label><input id="aiMod" autocomplete="off" spellcheck="false"><button id="aiModB"></button></form>
+   <p class="note" id="aiSetMsg" aria-live="polite"></p>
+  </details>
+ </div>
+ <div>
+  <div class="row" style="justify-content:space-between"><h2>Job</h2><button id="newJob">+ Naya job</button></div>
+  <label for="job">Client / job ka naam</label><input id="job">
+  <div class="g2" style="margin-top:6px"><div><label for="code">Job ID (Apne-aap)</label><div class="row" style="flex-wrap:nowrap;gap:4px"><input id="code" maxlength="10"><button id="newId" title="Nayi job ID banao" aria-label="Nayi job ID banao" style="padding:6px 10px">↻</button></div></div><div><label for="no">Wardrobe number</label><input id="no" type="number" min="1" max="20"></div></div>
+  <label for="recent" style="margin-top:6px">Pichhle design (apne-aap save hote hain)</label><div class="row" style="flex-wrap:nowrap;gap:4px"><select id="recent" style="flex:1;min-width:0"></select><button id="openRecent">Kholo</button></div>
+ </div>
+ <div>
+  <h2>Taiyaar design se shuru karo</h2>
+  <div class="row"><select id="preset" style="flex:1;min-width:0"></select><button id="usePre">Lagao</button></div><div class="row" style="margin-top:6px"><button id="savePre">★ Ye design preset mein save karo</button><button id="delPre" title="Apna preset hatao" aria-label="Apna preset hatao">✕</button></div>
+ </div>
+ <div>
+  <h2>AutoCAD drawing se banao (DXF / PDF)</h2>
+  <p class="note" style="margin:0 0 6px">Wardrobe ka saamne ka naksha (front elevation) DXF ya PDF mein daalo. Tool section, Shelf, Drawer, Hanging rod, Skirting aur Loft khud pehchaan lega. mm, cm, inch, sab apne-aap mm mein badal jaata hai. Bina likha khana Shelf banta hai. Drawer ke khane mein "DRAWER", bina shutter wale section mein "OPEN", Hanging mein "HANGING", sliding ho to "SLIDING" aur glass ho to "GLASS" likh do. Inch ki drawing ho to naap apne-aap inch mein dikhega.</p>
+  <div class="g2"><div><label for="dxfT">Ply thickness</label><select id="dxfT"><option value="0">Drawing se</option><option value="16">16 mm</option><option value="18" selected>18 mm</option><option value="19">19 mm</option><option value="25">25 mm</option></select></div><div><label for="dxfU">File ki unit (sirf DXF padhne ke liye)</label><select id="dxfU"><option value="">Apne-aap</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">meter</option><option value="in">inch</option><option value="ft">feet</option></select></div><div><label for="dxfW">Poori width mm (sirf PDF, agar naap likha na ho)</label><input id="dxfW" type="number" step="10" placeholder="jaise 2400"></div><div><label for="dxfF">DXF ya PDF file</label><input id="dxfF" type="file" accept=".dxf,.pdf,application/pdf"></div></div><button id="dxfRe" style="margin-top:6px">Unit/thickness badli? Dobara padho ✓</button>
+  <p class="note" id="dxfMsg" aria-live="polite"></p>
+ </div>
+ <div>
+  <h2>Bahar ka naap</h2><p class="note" style="margin:0 0 6px">Likhte hi apne-aap lag jaata hai (ya "Lagao ✓" dabao / Enter). Kisi bhi unit mein likh sakte ho: 2400, 2400mm, 94.5", 8', 7' 10½", 240cm.</p>
+  <div class="g2"><div><label for="W">Width</label><input id="W" type="text" inputmode="decimal" autocomplete="off"></div><div><label for="H">Height</label><input id="H" type="text" inputmode="decimal" autocomplete="off"></div><div><label for="D">Depth</label><input id="D" type="text" inputmode="decimal" autocomplete="off"></div><div><label for="P">Skirting ki height</label><input id="P" type="text" inputmode="decimal" autocomplete="off"></div></div>
+  <div style="margin-top:6px"><label for="L">Loft ki height, upar ka hissa (0 = nahin)</label><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="L" type="text" inputmode="decimal" autocomplete="off" style="flex:1;min-width:0"><button id="sizeOk" class="pri">Lagao ✓</button></div><label for="Ls" style="margin-top:6px">Loft ke andar Shelf</label><select id="Ls"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+  <div class="g2" style="margin-top:6px"><div><label for="t">Ply thickness</label><select id="t"><option>16</option><option>18</option><option>19</option><option>25</option></select></div><div><label for="b">Back thickness</label><select id="b"><option>6</option><option>8</option><option>9</option><option>12</option></select></div></div>
+  <div style="margin-top:8px"><label>Shutter ka type</label><div class="seg" id="doorSeg"><button data-door="H">Khulne wale (Hinge)</button><button data-door="S">Sliding</button></div></div>
+  <div class="g2" style="margin-top:6px"><div id="slN"><label for="sn">Sliding shutter ginti</label><select id="sn"><option value="0">Auto</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div><div id="slG"><label for="sgl">Sliding shutter kis cheez ka</label><select id="sgl"><option value="0">Ply + laminate</option><option value="1">Glass profile</option></select></div><div><label for="pw">Aluminium profile (glass shutter)</label><select id="pw"><option value="45">45 mm (chauda)</option><option value="20">20 mm (slim)</option><option value="18">18 mm (slim)</option></select></div><div><label for="gty">Glass ka type</label><select id="gty"><option value="C">Clear</option><option value="F">Frosted</option><option value="T">Tinted</option><option value="R">Reflective</option><option value="L">Lacquered (back painted)</option><option value="M">Mirror</option></select></div><div><label for="gth">Glass ki thickness</label><select id="gth"><option value="4">4 mm</option><option value="5">5 mm</option><option value="6">6 mm</option><option value="8">8 mm</option></select></div><div><label for="gd">Glass frame se kitna chhota (mm)</label><input id="gd" type="number" min="0" max="200" step="1"></div></div>
+ </div>
+ <div>
+  <h2>Section</h2>
+  <div class="row" id="secTabs"></div>
+  <div class="row" style="margin-top:6px"><button id="addSec">+ Section</button><button id="delSec">Section hatao</button></div>
+ </div>
+ <div id="secEd"></div>
+</aside>
