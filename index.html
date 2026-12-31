@@ -794,7 +794,7 @@ function boq(m,d,ns,hw){const SH=2440*1220,w=(d.wst??10)/100,mat=MATS[d.mat||'P'
  let li=0,ou=0,sh=0;const A=p=>p.L*p.W;
  m.cut.forEach(p=>{const a=A(p),k=p.kind;
   if(k=='sL'||k=='sR'){li+=a;ou+=a}
-  else if(k=='top'){li+=a;if(p.loft||!d.L)ou+=a;else li+=a}
+  else if(k=='top'){const q=p._d||d;li+=a;if(q.ty=='B'?p.key=='head'||p.key=='foot':p.loft||q.ty||!q.L)ou+=a;else li+=a}
   else if(k=='bot'){li+=a;if(p.loft)li+=a}
   else if(k=='pl')ou+=a;
   else if(k=='par'||k=='sh'||k=='dx')li+=2*a;
@@ -803,7 +803,7 @@ function boq(m,d,ns,hw){const SH=2440*1220,w=(d.wst??10)/100,mat=MATS[d.mat||'P'
  const sc=a=>Math.ceil(a*(1+w)/SH);
  const lam=[['Liner laminate (andar, 0.8 mm)',sc(li)+' sheet','Andar ki saari satah, Shutter aur Drawer ke peechhe · '+(li/1e6).toFixed(1)+' m²'],
   ['Outer laminate (bahar, 1 mm)',sc(ou)+' sheet','Bahar ki Side, Top, Skirting · '+(ou/1e6).toFixed(1)+' m²'],
-  ['Shutter laminate (1 mm, design wala)',sc(sh)+' sheet','Shutter aur Drawer ka saamna · '+(sh/1e6).toFixed(1)+' m²']];
+  ['Shutter laminate (1 mm, design wala)',sc(sh)+' sheet','Shutter aur Drawer ka saamna · '+(sh/1e6).toFixed(1)+' m²']].filter(r=>r[1]!='0 sheet');
  let gp=[];if(m.prof&&m.prof.length){const pb=profBars(m.prof),ga=m.prof.reduce((a,p)=>a+p.gw*p.gh,0);
   const run=pb.run/1000,gn=glName(d),sz={};m.prof.forEach(p=>{const k=p.gw+' × '+p.gh;sz[k]=(sz[k]||0)+1});const sf=a=>(a/92903).toFixed(1);
   gp=[['Aluminium profile '+m.PW+' mm (3 meter / 10 ft lambi)',pb.n+' piece','Kul kaat '+run.toFixed(1)+' running meter = '+(run*3.28084).toFixed(1)+' running ft · '+m.prof.length+' frame, 45° kone','3 m (10 ft)'],
@@ -1731,7 +1731,7 @@ async function workPDF(){
  x.save();x.translate(8*k,30*k);drawElev(x,110*k,150*k,S,M,0,'#1F2A37');x.restore();
  x.save();x.translate(116*k,30*k);drawElev(x,88*k,120*k,S,M,1,'#1F2A37');x.restore();
  qrDraw(x,qrOf(linkFor(S,null)),152*k,214*k,44*k);x.fillStyle='#000';x.font='800 '+(6*k)+'px Mukta';x.fillText(S.code,152*k,206*k);x.font='400 '+(3.2*k)+'px Mukta';x.fillText('Poora design: scan karo',152*k,264*k);
- x.font='400 '+(4*k)+'px Mukta';let yy=200;[[M.cut.length+' piece'],[NEST.sheets.map(s=>s.T).filter(t=>t==S.t).length+' sheet '+S.t+' mm, '+NEST.sheets.filter(s=>s.T==S.b).length+' sheet '+S.b+' mm'],['Lagbhag barbaadi '+Math.round(NEST.waste*100)+'%'],...HW.rows.map(r=>[r[0]+': '+r[1]])].forEach(([t])=>{x.fillText(t,14*k,yy*k);yy+=6.5});
+ x.font='400 '+(4*k)+'px Mukta';let yy=200;const hwl=[[M.cut.length+' piece'],[NEST.sheets.map(s=>s.T).filter(t=>t==S.t).length+' sheet '+S.t+' mm, '+NEST.sheets.filter(s=>s.T==S.b).length+' sheet '+S.b+' mm'],['Lagbhag barbaadi '+Math.round(NEST.waste*100)+'%'],...HW.rows.map(r=>[r[0]+': '+r[1]])],hst=Math.min(6.5,72/hwl.length);x.font='400 '+(Math.min(4,hst*.68)*k)+'px Mukta';hwl.forEach(([t])=>{x.fillText(t,14*k,yy*k,132*k);yy+=hst});
  x.font='400 '+(3.2*k)+'px Mukta';M.warn.slice(0,5).forEach(w=>{const ws=('⚠ '+TR(w)).split(' ');let ln='';ws.forEach(t=>{if(x.measureText(ln+t).width>132*k){x.fillText(ln,14*k,yy*k);yy+=4.6;ln='   '}ln+=t+' '});x.fillText(ln,14*k,yy*k);yy+=5.4});
  {page();head('Material ka hisaab (BOQ)');const B=boq(M,S,NEST,HW);let y=38;
   [['Board',B.board],['Laminate (barbaadi '+B.w+'% joda)',B.lam],...(B.gp.length?[['Glass profile shutter',B.gp]]:[]),['Hardware',B.hw]].filter(r=>r[1].length).forEach(([t,rows])=>{x.fillStyle='#38473A';x.fillRect(12*k,(y-5)*k,186*k,7*k);x.fillStyle='#fff';x.font='800 '+(4*k)+'px Mukta';x.fillText(t,14*k,y*k);y+=9;x.fillStyle='#000';
@@ -1809,7 +1809,7 @@ async function orderPDF(){
  x.fillText('Job: '+(S.job||'-'),15*k,36*k,90*k);x.fillText('Job ID: '+S.code+' · '+wTag()+(jobOn()?'':' · Rev '+(S.rev||1)),108*k,36*k,88*k);
  x.font='400 '+(3.6*k)+'px Mukta';x.fillText(jobOn()?WL.map(d=>'W'+d.no+' '+fmtU(d.W)+'×'+fmtU(d.H+(d.L||0))).join(', ')+' · '+M.cut.length+' piece':'Size: '+fmtU(S.W)+' × '+fmtU(S.H)+' × '+fmtU(S.D)+' · '+M.cut.length+' piece',15*k,43*k,90*k);x.fillText('Board sheet: '+szName(sheetOf(S))+' · barbaadi '+Math.round(NEST.waste*100)+'%',108*k,43*k,88*k);
  let y=57,n=0;const cols=[[14,'#'],[22,'Saamaan'],[108,'Size'],[156,'Ginti'],[186,'✓']];
- const hdr=()=>{x.font='800 '+(3.5*k)+'px Mukta';x.fillStyle='#57534C';cols.forEach(([cx,t])=>x.fillText(t,cx*k,y*k));y+=5};hdr();
+ const hdr=()=>{x.font='800 '+(3.5*k)+'px Mukta';x.fillStyle='#57534C';cols.forEach(([cx,t])=>x.fillText(t,cx*k,y*k));y+=7};hdr();
  D.sec.forEach(([t,rows])=>{if(y>262){page();y=36;hdr()}x.fillStyle='#38473A';x.fillRect(12*k,(y-4.6)*k,186*k,6.6*k);x.fillStyle='#fff';x.font='800 '+(3.9*k)+'px Mukta';x.fillText(t,14*k,y*k);y+=8.2;x.fillStyle='#000';
   rows.forEach(r=>{if(y>272){page();y=36;hdr()}n++;x.font='400 '+(3.6*k)+'px Mukta';x.fillText(String(n),14*k,y*k);x.font='600 '+(3.7*k)+'px Mukta';x.fillText(r[0],22*k,y*k,84*k);x.font='400 '+(3.3*k)+'px Mukta';x.fillText(r[1],108*k,y*k,46*k);x.font='800 '+(4*k)+'px Mukta';x.fillText(r[2],156*k,y*k,28*k);
    x.strokeStyle='#555';x.strokeRect(186*k,(y-3.6)*k,4.4*k,4.4*k);x.strokeStyle='#ddd';x.beginPath();x.moveTo(12*k,(y+2.4)*k);x.lineTo(198*k,(y+2.4)*k);x.stroke();y+=7.6});y+=3});
