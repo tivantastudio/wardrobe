@@ -11,3 +11,4 @@ Malik se Hindi mein, aasan shabdon mein baat karo. Kuch mitane ya chalu cheez ba
 - OpenRouter key: `~/tivanta_keys/openrouter.env`, web folder ke bahar. Malik designer ki "AI ki setting" se daalte hain. Repo ya chat mein kabhi nahin.
 - AI sirf form bharta hai. Unit badalna, ginti ka milaan aur cutting ka hisaab hamesha code karta hai.
 - Link ka format (`enc`/`dec`) mat todo: purane QR sticker usi par chalte hain.
+- Kism (`d.ty`): khaali = wardrobe, K/U/T kitchen, V vanity, F furniture, B bed (`buildBed`). Kism wale link `v3-…`, wardrobe ke `v2-…` jaise pehle the. `build()` badlo to wardrobe ka cutting purane jaisa hi aana chahiye.

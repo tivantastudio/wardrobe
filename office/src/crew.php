@@ -63,7 +63,7 @@ if ($a === 'add') {
 }
 if ($a === 'del') { $id = (string)($r['id'] ?? ''); crew_(function (array &$j) use ($id) { $j['staff'] = array_values(array_filter($j['staff'], fn($w) => $w['id'] !== $id)); $j['sess'] = array_filter($j['sess'], fn($s) => $s['id'] !== $id); }); $ans(); }
 /* A design is only its code, sizes and inside: no client name, no money. */
-$h = is_string($r['h'] ?? null) ? $r['h'] : ''; if (!preg_match('/^v2-j([A-Za-z0-9]{1,10})-n(\d{1,2})-[A-Za-z0-9-]{10,4000}$/', $h, $m)) out(['error' => 'design'], 400);
+$h = is_string($r['h'] ?? null) ? $r['h'] : ''; if (!preg_match('/^v[23]-j([A-Za-z0-9]{1,10})-n(\d{1,2})-[A-Za-z0-9-]{10,4000}$/', $h, $m)) out(['error' => 'design'], 400);
 $k = $m[1] . '-' . $m[2];
 if ($a === 'show') { $full = crew_(function (array &$j) use ($k, $h) { unset($j['jobs'][$k]); if (count($j['jobs']) >= JOBS_MAX) return true; $j['jobs'] = [$k => ['h' => $h, 't' => time()]] + $j['jobs']; return false; }); if ($full) out(['error' => 'full'], 400); $ans(); }
 if ($a === 'hide') { crew_(function (array &$j) use ($k) { unset($j['jobs'][$k]); }); $ans(); }

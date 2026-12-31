@@ -8,7 +8,7 @@
   if(r&&r.status==401){location.reload();return}
   box.replaceChildren(el('h2',T('काटने के लिए design','Designs to cut')));
   if(!j||!j.jobs){box.append(el('p',T('List नहीं खुली। Internet देखकर page दोबारा खोलो।','The list did not load. Check the internet and reopen the page.')));return}
-  const ul=el('ul');for(const o of j.jobs){const q=dec(o.h);if(!q||q.bad)continue;const d=q.d,li=el('li'),a=el('a');a.href='#'+o.h;a.append(el('b',d.code+' · W'+d.no),el('span',fmtU(d.W)+' × '+fmtU(d.H)+' × '+fmtU(d.D)+' · Revision '+(d.rev||1)+' · '+new Date(o.t*1000).toLocaleDateString('en-GB')));li.append(a);ul.append(li)}
+  const ul=el('ul');for(const o of j.jobs){const q=dec(o.h);if(!q||q.bad)continue;const d=q.d,li=el('li'),a=el('a');a.href='#'+o.h;a.append(el('b',d.code+' · W'+d.no+(d.ty?' · '+TR(tyN(d)):'')),el('span',fmtU(d.W)+' × '+fmtU(d.H)+' × '+fmtU(d.D)+' · Revision '+(d.rev||1)+' · '+new Date(o.t*1000).toLocaleDateString('en-GB')));li.append(a);ul.append(li)}
   box.append(ul.children.length?ul:el('p',T('अभी कोई design नहीं भेजा गया है। मालिक के भेजते ही यहाँ दिखेगा।','No designs yet. They appear here once the owner shows them.')))};
  load();addEventListener('hashchange',()=>{if(!location.hash.slice(1))load();else scrollTo(0,0)});
 }
