@@ -7,6 +7,7 @@ Malik se Hindi mein, aasan shabdon mein baat karo. Kuch mitane ya chalu cheez ba
   Isliye hisaab, 3D ya cutting ka bug `index.html` mein theek karo; form ka `office/src/panel.html`, AI ka `office/src/ai.js` aur `ai.php` mein.
 - Live jagah: Hostinger, `app.tivantastudio.com/wardrobe/` = `domains/app.tivantastudio.com/public_html/wardrobe/`. Badli hui `dist` files wahin daalo (`hosting_files_start-upload`, `overwrite: true`).
 - Usi domain ki baaki files (`api.php`, `app.js`, ...) aur `~/tivanta_data` alag hisaab wale app ke hain: mat chhedo. `auth.php` uske login ko sirf padhta hai.
+- Kaarigar login: malik designer mein "Factory ko bhejo" > "Kaarigar" se code banate hain aur design dikhate hain. `office/src/crew.php` (login, list), `work.js` (kaarigar ka page `work.html`), `crew.js` (malik ka box). Data `~/tivanta_wardrobe/crew.json` mein: mat mitao. Kaarigar ko sirf 3D, cutting list, sheet aur drawing dikhni chahiye; client ka naam, material, AI aur hisaab kabhi nahin.
 - OpenRouter key: `~/tivanta_keys/openrouter.env`, web folder ke bahar. Malik designer ki "AI ki setting" se daalte hain. Repo ya chat mein kabhi nahin.
 - AI sirf form bharta hai. Unit badalna, ginti ka milaan aur cutting ka hisaab hamesha code karta hai.
 - Link ka format (`enc`/`dec`) mat todo: purane QR sticker usi par chalte hain.
